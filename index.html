@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#182B49">
+  <meta name="description" content="数据结构（严蔚敏 C 语言版，笔试+机考）与数字电子技术（江晓安，笔试）21天期末复习追踪、38个C语言核心模板与数电公式碑文。">
+  <meta property="og:title" content="ΑΝΑΜΝΗΣΙΣ · 期末远征复习追踪">
+  <meta property="og:description" content="21天逐日计划 · 分级重点名录 · 38个机考C模板与排序默写表 · 37块数电公式翻转石碑">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23182B49'/%3E%3Crect x='4' y='4' width='56' height='56' rx='5' fill='none' stroke='%23B8924A' stroke-width='2'/%3E%3Ctext x='32' y='45' text-anchor='middle' fill='%23F3E3B8' font-family='Georgia,serif' font-size='38' font-weight='bold'%3E%CE%91%3C/text%3E%3C/svg%3E">
+  <title>ΑΝΑΜΝΗΣΙΣ · 期末远征复习追踪</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ===== 共享 SVG 定义：回纹图案 / 月桂叶 ===== -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="meander" width="25" height="28" patternUnits="userSpaceOnUse">
+        <path d="M0 1.5H25M0 26.5H25M4 26.5V5.5H24V21.5H9V10.5H19V16.5H14" fill="none" stroke="#B8924A" stroke-width="2" stroke-linecap="square"/>
+      </pattern>
+      <pattern id="meander-light" width="25" height="28" patternUnits="userSpaceOnUse">
+        <path d="M0 1.5H25M0 26.5H25M4 26.5V5.5H24V21.5H9V10.5H19V16.5H14" fill="none" stroke="#D9C08A" stroke-width="2" stroke-linecap="square"/>
+      </pattern>
+      <linearGradient id="bronze-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#D8B977"/>
+        <stop offset=".5" stop-color="#B8924A"/>
+        <stop offset="1" stop-color="#8E6B2E"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- ===== 页首 ===== -->
+  <header class="site-header">
+    <svg class="meander-band" width="100%" height="28" aria-hidden="true"><rect width="100%" height="28" fill="url(#meander)"/></svg>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-laurel" id="brandLaurel" aria-hidden="true"></div>
+        <div class="brand-text">
+          <p class="brand-kicker">MMXXVI · MMXXVII &nbsp;·&nbsp; Expeditio Hiemalis</p>
+          <h1 class="brand-title">ΑΝΑΜΝΗΣΙΣ</h1>
+          <p class="brand-sub">期末远征 · 数据结构 &amp; 数字电子技术 复习编年</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <div class="meta-item"><span class="meta-label">数据结构</span><span class="meta-value">笔试 + 机考</span></div>
+        <div class="meta-item"><span class="meta-label">数字电子技术</span><span class="meta-value">笔试</span></div>
+        <div class="meta-item"><span class="meta-label">远征周期</span><span class="meta-value">12/16 – 1/5</span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== 导航 ===== -->
+  <nav class="site-nav" aria-label="主导航">
+    <div class="nav-inner">
+      <button class="nav-btn" data-view="chronicle"><span class="nav-num">I</span><span class="nav-zh">远征编年史</span><span class="nav-la">Chronicle</span></button>
+      <button class="nav-btn" data-view="canon"><span class="nav-num">II</span><span class="nav-zh">学术圣典名录</span><span class="nav-la">The Canon</span></button>
+      <button class="nav-btn" data-view="codex"><span class="nav-num">III</span><span class="nav-zh">算法与代码神庙</span><span class="nav-la">Codex</span></button>
+      <button class="nav-btn" data-view="tablets"><span class="nav-num">IV</span><span class="nav-zh">逻辑碑文与试炼</span><span class="nav-la">Tablets</span></button>
+      <div class="nav-progress" title="全局进度"><span class="nav-progress-label">PROGRESSUS</span><span class="nav-progress-val" id="navProgress">0%</span></div>
+    </div>
+  </nav>
+
+  <main class="site-main">
+
+    <!-- ================= I · 远征编年史 ================= -->
+    <section class="view" id="view-chronicle" data-view="chronicle">
+      <div class="section-head">
+        <span class="section-roman">I</span>
+        <h2 class="section-title">远征编年史</h2>
+        <p class="section-latin">The 21-Day Chronicle · Annales Expeditionis</p>
+        <div class="meander-rule" aria-hidden="true"></div>
+      </div>
+
+      <div class="hero-grid">
+        <article class="slab progress-slab">
+          <div class="laurel-badge" id="laurelBadge" aria-hidden="true"></div>
+          <div class="progress-body">
+            <h3 class="slab-title">全局进度 <span class="la">Progressus Universus</span></h3>
+            <div class="big-percent"><span id="totalPercent">0.0</span><small>%</small></div>
+            <div class="bar bar-lg"><div class="bar-fill" id="totalBar"></div></div>
+            <p class="progress-count"><span id="totalDone">0</span> / <span id="totalCount">0</span> 项任务已完成</p>
+            <div class="sub-progress" id="subProgress"></div>
+          </div>
+        </article>
+
+        <article class="slab countdown-slab">
+          <h3 class="slab-title">距 1 月 6 日考试 <span class="la">Ad Diem Certaminis</span></h3>
+          <div class="countdown" id="countdown">
+            <div class="cd-cell"><span class="cd-num" id="cdDays">--</span><span class="cd-lab">日 · DIES</span></div>
+            <div class="cd-cell"><span class="cd-num" id="cdHours">--</span><span class="cd-lab">时 · HORAE</span></div>
+            <div class="cd-cell"><span class="cd-num" id="cdMins">--</span><span class="cd-lab">分 · MINUTA</span></div>
+            <div class="cd-cell"><span class="cd-num" id="cdSecs">--</span><span class="cd-lab">秒 · SECUNDA</span></div>
+          </div>
+          <p class="today-line" id="todayLine"></p>
+          <button class="btn btn-terracotta" id="btnToday">◈ 定位今日 · HODIE</button>
+        </article>
+      </div>
+
+      <div class="phase-grid" id="phaseGrid"></div>
+
+      <div class="strategy-grid">
+        <article class="slab">
+          <h3 class="slab-title">战略总纲 <span class="la">Strategia</span></h3>
+          <div id="strategyBox"></div>
+        </article>
+        <article class="slab">
+          <h3 class="slab-title">每日时刻 <span class="la">Horologion · 约 8.5 小时</span></h3>
+          <div id="scheduleBox"></div>
+        </article>
+      </div>
+
+      <div class="toolbar" id="chronicleToolbar">
+        <div class="chip-group" id="weekFilter" role="tablist" aria-label="按周筛选"></div>
+        <label class="toggle"><input type="checkbox" id="hideDoneDays"><span>隐藏已完成的日子</span></label>
+      </div>
+      <div class="day-jump" id="dayJump" aria-label="跳转到某一天"></div>
+
+      <div class="day-list" id="dayList"></div>
+
+      <article class="slab rules-slab">
+        <h3 class="slab-title">调整规则 <span class="la">Leges Mutationis</span></h3>
+        <div id="rulesBox"></div>
+      </article>
+    </section>
+
+    <!-- ================= II · 学术圣典名录 ================= -->
+    <section class="view" id="view-canon" data-view="canon">
+      <div class="section-head">
+        <span class="section-roman">II</span>
+        <h2 class="section-title">学术圣典名录</h2>
+        <p class="section-latin">The Canon · Index Rerum Gravissimarum</p>
+        <div class="meander-rule" aria-hidden="true"></div>
+      </div>
+
+      <div class="canon-stats" id="canonStats"></div>
+
+      <div class="slab filter-slab">
+        <div class="filter-row">
+          <span class="filter-label">科目 · Disciplina</span>
+          <div class="chip-group" id="canonSubj"></div>
+        </div>
+        <div class="filter-row">
+          <span class="filter-label">等级 · Gradus</span>
+          <div class="chip-group" id="canonLvl"></div>
+        </div>
+        <div class="filter-row">
+          <span class="filter-label">状态 · Status</span>
+          <div class="chip-group" id="canonStatus"></div>
+          <input type="search" class="search" id="canonQuery" placeholder="检索关键词，如 AVL、74161 …">
+        </div>
+      </div>
+
+      <div id="canonList" class="canon-list"></div>
+    </section>
+
+    <!-- ================= III · 算法与代码神庙 ================= -->
+    <section class="view" id="view-codex" data-view="codex">
+      <div class="section-head">
+        <span class="section-roman">III</span>
+        <h2 class="section-title">算法与代码神庙</h2>
+        <p class="section-latin">Codex of C &amp; Sorting · Templum Algorithmorum</p>
+        <div class="meander-rule" aria-hidden="true"></div>
+      </div>
+
+      <div class="codex-notes" id="codexNotes"></div>
+
+      <div class="codex-layout">
+        <aside class="codex-aside slab">
+          <div class="aside-head">
+            <h3 class="slab-title">模板目录 <span class="la">Index</span></h3>
+            <p class="aside-count" id="codeCount"></p>
+            <input type="search" class="search" id="codeQuery" placeholder="搜索模板…">
+          </div>
+          <div class="code-index" id="codeIndex"></div>
+        </aside>
+        <div class="codex-main" id="codexMain"></div>
+      </div>
+
+      <article class="slab sort-slab" id="sortSection">
+        <div class="sort-head">
+          <h3 class="slab-title">排序算法性能对比 <span class="la">Tabula Ordinationis</span></h3>
+          <div class="sort-tools">
+            <div class="chip-group" id="sortFilter"></div>
+            <label class="toggle"><input type="checkbox" id="reciteMode"><span>默写模式（点击格子揭示）</span></label>
+            <button class="btn btn-ghost" id="resetReveal">重新遮盖</button>
+          </div>
+        </div>
+        <p class="hint">点击表头可排序；点击某一行跳转到对应 C 模板。<b>这张表要背到能默写</b>。</p>
+        <div class="table-wrap"><table class="classic-table sort-table" id="sortTable"></table></div>
+      </article>
+    </section>
+
+    <!-- ================= IV · 逻辑碑文与试炼 ================= -->
+    <section class="view" id="view-tablets" data-view="tablets">
+      <div class="section-head">
+        <span class="section-roman">IV</span>
+        <h2 class="section-title">逻辑碑文与试炼</h2>
+        <p class="section-latin">Tablets of Logic &amp; Mocks · Tabulae et Certamina</p>
+        <div class="meander-rule" aria-hidden="true"></div>
+      </div>
+
+      <div class="slab filter-slab">
+        <div class="filter-row">
+          <span class="filter-label">碑文类别 · Genus</span>
+          <div class="chip-group" id="cardCat"></div>
+        </div>
+        <div class="filter-row">
+          <button class="btn btn-ghost" id="flipAll">全部翻面</button>
+          <button class="btn btn-ghost" id="unflipAll">全部复原</button>
+          <label class="toggle"><input type="checkbox" id="onlyUnmastered"><span>只看未铭记</span></label>
+          <span class="card-stat" id="cardStat"></span>
+        </div>
+      </div>
+      <div class="stele-grid" id="steleGrid"></div>
+
+      <div class="section-sub">
+        <h3 class="sub-title">模拟考日程与成绩 <span class="la">Certamina</span></h3>
+        <div class="meander-rule thin" aria-hidden="true"></div>
+      </div>
+      <div class="mock-schedule" id="mockSchedule"></div>
+      <div class="mock-grid">
+        <article class="slab">
+          <h3 class="slab-title">笔试模拟卷 <span class="la">Scripta · 每门 2 套 · 限时 2 小时</span></h3>
+          <div class="table-wrap"><table class="classic-table mock-table" id="mockPaper"></table></div>
+        </article>
+        <article class="slab">
+          <h3 class="slab-title">限时机考 <span class="la">Machina · 3 次 · 每次 3 题 / 2 小时</span></h3>
+          <div class="table-wrap"><table class="classic-table mock-table" id="mockOJ"></table></div>
+        </article>
+      </div>
+      <article class="slab chart-slab">
+        <h3 class="slab-title">成绩走势 <span class="la">Cursus Gloriae</span></h3>
+        <div id="mockChart"></div>
+      </article>
+
+      <div class="section-sub">
+        <h3 class="sub-title">错题本 <span class="la">Liber Errorum</span></h3>
+        <div class="meander-rule thin" aria-hidden="true"></div>
+      </div>
+      <article class="slab">
+        <p class="hint">格式：日期｜科目和章节｜题目｜错误原因（概念不清 / 计算错误 / 题意没读懂）｜正确做法｜复习打钩 ☐☐☐</p>
+        <form class="error-form" id="errorForm" autocomplete="off">
+          <input type="date" name="date" required>
+          <select name="subj"><option value="数据结构">数据结构</option><option value="数字电子技术">数字电子技术</option><option value="机考">机考</option></select>
+          <input type="text" name="chapter" placeholder="章节，如 7.4 最小生成树">
+          <input type="text" name="question" placeholder="题目（简述）" required>
+          <select name="reason"><option>概念不清</option><option>计算错误</option><option>题意没读懂</option></select>
+          <input type="text" name="fix" placeholder="正确做法">
+          <button type="submit" class="btn btn-terracotta">铭刻 · 添加</button>
+        </form>
+        <div class="table-wrap"><table class="classic-table error-table" id="errorTable"></table></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <svg class="meander-band" width="100%" height="28" aria-hidden="true"><rect width="100%" height="28" fill="url(#meander)"/></svg>
+    <div class="footer-inner">
+      <p class="footer-quote">“τὰ καλὰ χαλεπά” — 美好之事皆艰难 · Plato</p>
+      <div class="footer-actions">
+        <button class="btn btn-ghost-light" id="btnExport">导出进度 JSON</button>
+        <label class="btn btn-ghost-light file-btn">导入进度<input type="file" id="fileImport" accept="application/json,.json" hidden></label>
+        <button class="btn btn-ghost-light danger" id="btnReset">清空全部记录</button>
+      </div>
+      <p class="footer-note">所有勾选、筛选、成绩与错题均自动保存在本机浏览器 localStorage 中。</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
