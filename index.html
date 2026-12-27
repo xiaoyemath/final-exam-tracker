@@ -41,15 +41,21 @@
       <div class="brand">
         <div class="brand-laurel" id="brandLaurel" aria-hidden="true"></div>
         <div class="brand-text">
-          <p class="brand-kicker">MMXXVI · MMXXVII &nbsp;·&nbsp; Expeditio Hiemalis</p>
+          <p class="brand-kicker" id="brandKicker">MMXXVI · MMXXVII &nbsp;·&nbsp; Decursus Septem Dierum</p>
           <h1 class="brand-title">ΑΝΑΜΝΗΣΙΣ</h1>
-          <p class="brand-sub">期末远征 · 数据结构 &amp; 数字电子技术 复习编年</p>
+          <p class="brand-sub" id="brandSub">七日极限决战 · 数据结构（纯C机考）&amp; 数字电子技术</p>
         </div>
       </div>
-      <div class="header-meta">
-        <div class="meta-item"><span class="meta-label">数据结构</span><span class="meta-value">笔试 + 机考</span></div>
-        <div class="meta-item"><span class="meta-label">数字电子技术</span><span class="meta-value">笔试</span></div>
-        <div class="meta-item"><span class="meta-label">远征周期</span><span class="meta-value">12/16 – 1/5</span></div>
+      <div class="header-right">
+        <div class="mode-switch" id="modeSwitch" role="tablist" aria-label="计划周期模式切换">
+          <button type="button" class="mode-btn active" data-mode="7d">⚡ 七日决战 · VII DIES</button>
+          <button type="button" class="mode-btn" data-mode="21d">📜 二十一日全编 · XXI DIES</button>
+        </div>
+        <div class="header-meta">
+          <div class="meta-item"><span class="meta-label">数据结构</span><span class="meta-value" id="metaDS">笔试 + 纯C机考</span></div>
+          <div class="meta-item"><span class="meta-label">数字电子技术</span><span class="meta-value">笔试</span></div>
+          <div class="meta-item"><span class="meta-label">作战周期</span><span class="meta-value" id="metaCycle">12/28 – 1/3</span></div>
+        </div>
       </div>
     </div>
   </header>
@@ -89,7 +95,10 @@
         </article>
 
         <article class="slab countdown-slab">
-          <h3 class="slab-title">距 1 月 6 日考试 <span class="la">Ad Diem Certaminis</span></h3>
+          <h3 class="slab-title">
+            <span>距考试开考 <span class="la">Ad Diem Certaminis</span></span>
+            <label class="exam-date-pick" title="可按实际首场考试日期调整">开考日 <input type="date" id="examDateInput"></label>
+          </h3>
           <div class="countdown" id="countdown">
             <div class="cd-cell"><span class="cd-num" id="cdDays">--</span><span class="cd-lab">日 · DIES</span></div>
             <div class="cd-cell"><span class="cd-num" id="cdHours">--</span><span class="cd-lab">时 · HORAE</span></div>
@@ -109,10 +118,12 @@
           <div id="strategyBox"></div>
         </article>
         <article class="slab">
-          <h3 class="slab-title">每日时刻 <span class="la">Horologion · 约 8.5 小时</span></h3>
+          <h3 class="slab-title" id="scheduleTitle">每日时刻 <span class="la">Horologion · 10 小时四段决战</span></h3>
           <div id="scheduleBox"></div>
         </article>
       </div>
+
+      <article class="slab triage-slab" id="triageSlab"></article>
 
       <div class="toolbar" id="chronicleToolbar">
         <div class="chip-group" id="weekFilter" role="tablist" aria-label="按周筛选"></div>
@@ -121,6 +132,8 @@
       <div class="day-jump" id="dayJump" aria-label="跳转到某一天"></div>
 
       <div class="day-list" id="dayList"></div>
+
+      <article class="slab survival-slab" id="survivalSlab"></article>
 
       <article class="slab rules-slab">
         <h3 class="slab-title">调整规则 <span class="la">Leges Mutationis</span></h3>
@@ -172,9 +185,10 @@
       <div class="codex-layout">
         <aside class="codex-aside slab">
           <div class="aside-head">
-            <h3 class="slab-title">模板目录 <span class="la">Index</span></h3>
+            <h3 class="slab-title">纯 C 模板目录 <span class="la">Index C99</span></h3>
             <p class="aside-count" id="codeCount"></p>
-            <input type="search" class="search" id="codeQuery" placeholder="搜索模板…">
+            <div class="chip-group code-filter" id="codeFilter"></div>
+            <input type="search" class="search" id="codeQuery" placeholder="搜索纯 C 模板…">
           </div>
           <div class="code-index" id="codeIndex"></div>
         </aside>

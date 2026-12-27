@@ -197,20 +197,20 @@ const CANON = [
   { id: 'dd-k1', s: 'dd', l: 'know', title: 'PLD 可编程逻辑器件', detail: '计划中注明"PLD 了解即可"', ref: '9.2 · PDF P232–245' }
 ];
 
-/* ---- 机考说明（来自计划第四节） ---- */
+/* ---- 机考说明（纯 C 机考实战规范 · 禁用 C++ STL） ---- */
 const CODEX_NOTES = {
-  important: '先确认机考用什么语言、在哪个平台（PTA / 学校 OJ / 本地 IDE），以及能不能用 C++ 的 STL。如果能用 STL，图和排序的题能省很多时间。',
+  important: '机考已确认【只能用纯 C 语言（禁用 C++ STL）】！应对铁律：① 非手写排序题一律调 <stdlib.h> 的 qsort；② 栈与队列一律开全局静态数组 q[MAXN] / stk[MAXN]（零 malloc 崩溃）；③ 读字符必写 scanf(" %c", &ch) 吞换行；④ 无穷大统一用 0x3f3f3f3f 配合 memset(dist, 0x3f, sizeof(dist))。',
   sources: [
-    'PTA 上的「数据结构与算法题目集（中文）」',
-    'LeetCode 基础题：206 反转链表、21 合并两个有序链表、20 有效的括号',
+    'PTA 上的「数据结构与算法题目集（中文）」（纯 C 提交演练）',
+    'LeetCode 纯 C 刷题：206 反转链表、21 合并两个有序链表、20 有效的括号',
     '102 二叉树层序遍历、105 从前序与中序遍历构造二叉树',
     '200 岛屿数量、207 课程表、743 网络延迟时间'
   ],
   tips: [
-    '先读完所有题，从最简单的开始做',
-    '输入输出格式要严格按题目要求',
-    '多测边界情况（空表、只有一个结点、图不连通）',
-    '每道题都先保证能拿到部分分'
+    '7天冲刺优先切到下方「🔥 7日必背纯C」，每个模板闭卷 8 分钟内盲敲零警告通过',
+    '先读完所有题，从最简单的开始做；输入输出格式严格按题目要求（注意末尾空格/换行）',
+    '多测边界情况（空表、只有一个结点、n=0 进制转换、图不连通）',
+    'KMP 等若考场一时卡壳，先交 10 行朴素 BF / strstr 稳拿大部分测试点部分分'
   ]
 };
 
@@ -365,8 +365,9 @@ const MOCKS = [
 ];
 
 
-/* ---- 算法与代码神庙：37 个可独立编译运行的 C 语言核心模板 ---- */
+/* ---- 算法与代码神庙：39 个可独立编译运行的纯 C (ISO C99) 核心模板 ---- */
 const CODE_CATS = {
+  purec: '〇 · 纯 C 机考救命工具箱',
   list: '一 · 线性表',
   stackq: '二 · 栈、队列与矩阵',
   str: '三 · 串匹配',
@@ -375,7 +376,90 @@ const CODE_CATS = {
   searchsort: '六 · 查找与排序'
 };
 
+/* 7 天极限冲刺必背纯 C 救命模板集合（15 组核心考点 + 1 个纯 C 工具箱） */
+const CORE_7D_CODES = new Set([
+  'c_toolkit',
+  'lcreate', 'lreverse', 'lmerge',
+  'bracket', 'expr', 'cqueue',
+  'btcreate', 'btstat', 'btlevel', 'btbuild',
+  'gcreate', 'gtraverse', 'kruskal', 'dijkstra', 'topo',
+  'bsearch', 'bst', 'kmp', 'qsort', 'mergesort'
+]);
+
 const CODES = [
+  /* ==================== 〇 · 纯 C 机考救命工具箱 ==================== */
+  {
+    id: 'c_toolkit',
+    cat: 'purec',
+    title: '纯 C 机考救命工具箱（qsort 比较器 / 静态栈队 / 读入防坑）',
+    ref: '纯 C 机考（无 STL）必背第一课 · 今晚 12/27 & Day V',
+    desc: '专为「只能用纯 C 语言」准备的 STL 替代方案：涵盖 qsort 整数/结构体/字符串三种比较器、0x3f 无穷大初始化、静态数组栈与队列、scanf 吞空白与 fgets 去换行。',
+    points: [
+      'qsort 整数比较切勿直接 return x - y（遇到 INT_MIN 会溢出！），用 (x > y) - (x < y) 永不溢出',
+      '读入字符（如先序 # 建树、迷宫字符图）必写 scanf(" %c", &ch)，%c 前加空格自动跳过换行 \\n 和 \\r',
+      'memset(dist, 0x3f, sizeof(dist)) 将每个 int 设为 0x3f3f3f3f（约 1.06×10⁹），两个 INF 相加也不会爆 int'
+    ],
+    code: `#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAXN 1005
+#define INF  0x3f3f3f3f
+
+/* 1. qsort 万能比较器（替代 C++ std::sort） */
+int CmpIntAsc(const void *a, const void *b) {
+    int x = *(const int *)a, y = *(const int *)b;
+    return (x > y) - (x < y); /* 升序，防减法溢出；降序改为 (y > x) - (y < x) */
+}
+
+typedef struct { int u, v, w; } Item;
+int CmpItem(const void *a, const void *b) {
+    const Item *p = (const Item *)a, *q = (const Item *)b;
+    if (p->w != q->w) return (p->w > q->w) - (p->w < q->w); /* 按 w 升序 */
+    return (p->u > q->u) - (p->u < q->u);                   /* 次关键字按 u 升序 */
+}
+
+int CmpStr(const void *a, const void *b) {
+    return strcmp((const char *)a, (const char *)b); /* 排二维字符数组 char s[N][LEN] */
+}
+
+/* 2. fgets 安全读整行并剥离末尾 \\r\\n（替代 gets） */
+int ReadLine(char buf[], int cap) {
+    if (!fgets(buf, cap, stdin)) return 0;
+    buf[strcspn(buf, "\\r\\n")] = '\\0';
+    return 1;
+}
+
+int main(void) {
+    /* A. 演示 qsort 排整数、结构体、二维字符串 */
+    int arr[] = {42, -7, 19, 0, 42, 5};
+    qsort(arr, 6, sizeof(arr[0]), CmpIntAsc);
+
+    Item edges[] = {{2, 3, 5}, {1, 2, 5}, {0, 1, 2}};
+    qsort(edges, 3, sizeof(edges[0]), CmpItem);
+
+    char words[3][16] = {"delta", "alpha", "beta"};
+    qsort(words, 3, sizeof(words[0]), CmpStr);
+
+    /* B. 演示 30 秒静态数组模拟队列 & 栈（替代 std::queue / std::stack） */
+    int q[MAXN], front = 0, rear = 0;
+    q[rear++] = arr[0]; q[rear++] = arr[5];
+    int first = q[front++];
+
+    int stk[MAXN], top = -1;
+    stk[++top] = edges[0].w;
+    int popped = stk[top--];
+
+    /* C. 演示 0x3f3f3f3f 无穷大初始化 */
+    int dist[8];
+    memset(dist, 0x3f, sizeof(dist));
+
+    printf("Min=%d, TopEdge=(%d,%d,w=%d), Word0=%s, INF_ok=%d\\n",
+           first, edges[0].u, edges[0].v, popped, words[0], dist[0] == INF);
+    return 0;
+}`
+  },
+
   /* ==================== 一 · 线性表 ==================== */
   {
     id: 'sqlist',
@@ -2674,23 +2758,230 @@ int main(void) {
 ];
 
 
+
 /* =========================================================================
-   PART II · 状态持久化、古典纹饰与四大视图交互引擎
+   PART I-B · 7 天极限冲刺计划（12/27 战前夜 + 12/28 – 1/3 · 纯 C 机考版）
+   ========================================================================= */
+
+const PHASES_7D = [
+  { week: 1, roman: 'I', label: '阶段 I · 前2日', title: '速通基底', latin: 'Celeritas', dates: '12/27夜 – 12/29',
+    goal: '今晚纯C环境就绪；数据结构速通线性结构 + 树与哈夫曼；数电锁死卡诺图化简 + 74138/74151 组合大题；盲敲前 6 组纯C救命模板' },
+  { week: 2, roman: 'II', label: '阶段 II · 中3日', title: '重装攻坚', latin: 'Impetus Maximus', dates: '12/30 – 1/1',
+    goal: '数据结构手推图论6大算法 + 查找全章 + 8种排序；数电突破触发器波形 + 时序分析/设计 + 74161计数器 + 555/DAC/存储；盲敲后 9 组纯C模板 + 机考#1' },
+  { week: 3, roman: 'III', label: '阶段 III · 后2日', title: '全真决战', latin: 'Victoria', dates: '1/2 – 1/3',
+    goal: '双科限时全真模拟 × 2 轮查漏 + 纯C限时机考 #2 + 考前两张保命纸与 6 大核心纯 C 骨架闭卷默写定型' }
+];
+
+const STRATEGY_7D = {
+  科目: '数据结构（严蔚敏 C 语言版，笔试 + 纯 C 机考） · 数字电子技术（江晓安、周慧鑫，笔试）',
+  alloc: { ds: 55, dd: 45 },
+  points: [
+    '7天决战铁律：严禁从第 1 页按顺序看书抄笔记！直接按「必考大题题型倒推 + 战略放弃低频小节 + 纯 C 机考只背 15+1 个核心救命模板」推进。',
+    '纯 C 机考（禁用 C++ STL）：非排序专项题一律调 <stdlib.h> 的 qsort；栈与队列一律用全局静态数组 q[MAXN]/stk[MAXN]；读单字符必写 scanf(" %c", &ch)。',
+    '页码说明：数据结构为书印页码（PDF 页码 = 书页码 + 10）；数电为 PDF 阅读器页码。',
+    '右上角倒计时「开考日」默认按 1 月 4 日 08:30 设置，可按实际首场考试日期随时调整。'
+  ]
+};
+
+const SCHEDULE_7D = [
+  { time: '08:30 – 12:00', name: 'A · 3.5h', text: '数据结构笔试攻坚：直接看结论 + 亲手画手推过程图 + 做对应真题/课后典型大题' },
+  { time: '14:00 – 17:30', name: 'B · 3.5h', text: '数电必考大题突破：按“6 道必考大题题型”逐类刷题，每类独立做完 3–5 道' },
+  { time: '19:00 – 21:30', name: 'C · 2.5h', text: '纯 C 救命模板盲敲：对照代码神庙看懂后关掉网页闭卷敲，编译跑通样例才算过' },
+  { time: '21:30 – 22:30', name: 'D · 1.0h', text: '闭卷默写与错题过筛：默写当日公式与复杂度表；错题只记“错因一句话”，不抄题干' }
+];
+
+const TRIAGE_7D = [
+  {
+    subj: '数据结构（笔试）',
+    keep: '循环队列公式、KMP 的 next/nextval、特殊矩阵下标、二叉树性质与还原、<b>哈夫曼树</b>、<b>图 6 大手推算法</b>（DFS/BFS、Prim/Kruskal、拓扑/关键路径、Dijkstra/Floyd）、<b>折半/BST/AVL旋转/B树分裂/哈希 ASL</b>、<b>8 种排序每趟结果与对比表</b>',
+    drop: '第 8 章动态存储管理、第 11 章外部排序、第 12 章文件、广义表递归代码、串块链存储、十字链表/邻接多重表代码、B 树复杂删除细节、目录带 ** 小节'
+  },
+  {
+    subj: '数字电子技术（笔试）',
+    keep: '进制/BCD/格雷码/补码、OC 门与三态门、<b>卡诺图化简（含无关项）</b>、<b>组合设计 + 74138/74151 实现函数</b>、<b>触发器波形图</b>、<b>时序电路分析（含自启动）</b>、<b>同步时序设计（序列检测器）</b>、<b>74161/74160/74290 任意进制计数器</b>、<b>555 三种电路</b>、DAC 公式与存储器扩展',
+    drop: 'TTL/CMOS 内部晶体管级电路推导（只记外特性结论）、异步时序设计、ADC 复杂电路推导（只记快慢对比）、9.2 PLD 内部电路'
+  },
+  {
+    subj: '数据结构（纯 C 机考）',
+    keep: '<b>只能用纯 C（无 STL）</b>！死磕 <b>15 组纯 C 救命模板 + 纯 C 工具箱</b>（静态数组模拟栈/队列/邻接表 + &lt;stdlib.h&gt; 的 qsort + scanf(" %c") 防换行坑 + 0x3f3f3f3f 初始化）',
+    drop: '双向循环链表复杂变形、稀疏矩阵转置代码、B 树代码、关键路径长代码、基数排序代码'
+  }
+];
+
+const SLOTS_7D = [
+  { key: 'A', zh: '上午 · 数据结构笔试攻坚', time: '08:30–12:00 · 3.5h · Mane', pagePrefix: '书 ' },
+  { key: 'B', zh: '下午 · 数电必考大题突破', time: '14:00–17:30 · 3.5h · Meridies', pagePrefix: 'PDF ' },
+  { key: 'C', zh: '晚间 · 纯 C 机考盲敲 / 模考', time: '19:00–21:30 · 2.5h · Vesper', pagePrefix: '' }
+];
+const REVIEW_TEXT_7D = '21:30–22:30 闭卷默写与错题过筛：默写当日公式与复杂度表，错题只记“错因一句话”';
+
+const DAYS_7D = [
+  { n: 0, m: 12, d: 27, week: 1, badge: '前夜', titleTag: '今晚战前整备 · 20:40–22:30',
+    A: ['找齐往年卷 / 老师划重点 PPT；确认三场考试精确日期与顺序'],
+    B: ['在数电教材目录上勾出 5 大必考核心章（第 3、4、5、6、7 章）'],
+    C: [
+      ['纯 C 环境就绪：配好 C 编译器，背熟 qsort 万能比较器与输入防坑', null, 'code:c_toolkit'],
+      ['热手盲敲模板 1：单链表尾插建表 + 头插原地逆置', null, 'code:lreverse']
+    ] },
+  { n: 1, m: 12, d: 28, week: 1,
+    A: [
+      ['复杂度速算；顺序表/单链表移动次数与指针操作', 'P13–34'],
+      ['出栈序列合法性、循环队列判空/判满/长度公式、后缀表达式', 'P44–65'],
+      ['KMP 手算 next 与 nextval 数组', 'P79–84'],
+      ['对称/三角矩阵压缩下标公式 & 广义表 head/tail', 'P91–110']
+    ],
+    B: [
+      ['进制 / 8421BCD / 余3码 / 格雷码 / 补码速算', 'P12–20, P86–91'],
+      ['OC 门线与 & 三态门外特性结论；反演/对偶规则', 'P36–38, P45–53'],
+      ['第 1 道必考大题：卡诺图化简（含无关项、转“与非-与非”式，连做 8–10 题锁死满分）', 'P53–66']
+    ],
+    C: [
+      ['纯 C 盲敲：单链表四合一（尾插建表 / 删除 / 逆置 / 有序链表合并）', null, 'code:lmerge'],
+      ['纯 C 盲敲：括号匹配 + 中缀转后缀并求值', null, 'code:expr'],
+      ['纯 C 盲敲：循环队列基本操作', null, 'code:cqueue']
+    ] },
+  { n: 2, m: 12, d: 29, week: 1,
+    A: [
+      ['二叉树 5 条性质（n₀ = n₂ + 1、完全二叉树结点计算）', 'P121–126'],
+      ['遍历与由先序/后序 + 中序还原二叉树、中序线索二叉树找前驱后继', 'P128–135'],
+      ['树、森林与二叉树互相转换', 'P135–139'],
+      ['哈夫曼树构造、WPL 计算与哈夫曼编码', 'P144–148']
+    ],
+    B: [
+      ['组合逻辑电路分析与设计标准步骤；半加器与全加器', 'P76–85'],
+      ['第 2 道必考大题①：用 74138 译码器 + 与非门实现逻辑函数', 'P91–104'],
+      ['第 2 道必考大题②：用 74151 数据选择器（降维法）实现 3/4 变量函数', 'P105–111'],
+      ['竞争冒险判别与加冗余项消除', 'P115–118']
+    ],
+    C: [
+      ['纯 C 盲敲：先序带 # 递归建树（注意 scanf(" %c")）+ 求树高/叶子数/结点数', null, 'code:btcreate'],
+      ['纯 C 盲敲：二叉树层序遍历（静态数组队列 q[rear++]）', null, 'code:btlevel'],
+      ['纯 C 盲敲：由先序 + 中序序列重建二叉树并输出后序', null, 'code:btbuild']
+    ] },
+  { n: 3, m: 12, d: 30, week: 2,
+    A: [
+      ['图的邻接矩阵与邻接表、DFS 与 BFS 访问序列', 'P156–170'],
+      ['手推大题①：Prim 与 Kruskal 最小生成树完整过程', 'P173–176'],
+      ['手推大题②：拓扑排序 + 关键路径 ve / vl / e / l 全表', 'P180–186'],
+      ['手推大题③：Dijkstra 与 Floyd 最短路手推表格', 'P187–192']
+    ],
+    B: [
+      ['第 3 道必考大题：RS、JK、D、T/T\' 特性方程与画波形图（触发沿 ↑/↓ 与异步置位复位优先）', 'P128–139'],
+      ['第 4 道必考大题：同步/异步时序电路分析（驱动方程 → 状态方程 → 状态表/图 → 判自启动）', 'P144–149']
+    ],
+    C: [
+      ['纯 C 盲敲：数组邻接表建图 + DFS / BFS + 统计连通分量', null, 'code:gtraverse'],
+      ['纯 C 盲敲：Kruskal 最小生成树（qsort 排边 + 1 行路径压缩并查集）', null, 'code:kruskal'],
+      ['纯 C 盲敲：Dijkstra 单源最短路（0x3f 邻接矩阵版）', null, 'code:dijkstra'],
+      ['纯 C 盲敲：拓扑排序（入度数组 + 静态队列判环）', null, 'code:topo']
+    ] },
+  { n: 4, m: 12, d: 31, week: 2,
+    A: [
+      ['折半查找判定树画法与成功/失败 ASL 计算', 'P218–221'],
+      ['二叉排序树（BST）插入与三种删除情况手推', 'P227–232'],
+      ['平衡二叉树（AVL）LL / RR / LR / RL 四种旋转手画', 'P233–238'],
+      ['B 树阶数性质与插入分裂；哈希表（线性探测/拉链法）成功与失败 ASL（失败分母为 p！）', 'P238–261']
+    ],
+    B: [
+      ['第 5 道必考大题：同步时序电路设计 & 序列检测器（状态化简 → 编码 → 卡诺图求驱动方程）', 'P149–157'],
+      ['第 6 道必考大题：74161 / 74160 / 74290 接任意 N 进制（异步清零译 N，同步置数译 N−1）及级联', 'P157–170'],
+      ['74194 双向移位寄存器功能表与环形/扭环形计数器', 'P171–179']
+    ],
+    C: [
+      ['纯 C 盲敲：二分查找（精确查找 + LowerBound 左边界）', null, 'code:bsearch'],
+      ['纯 C 盲敲：二叉排序树 BST 插入与查找', null, 'code:bst'],
+      ['纯 C 盲敲：KMP 模式匹配（及 BF / strstr 考场保底写法）', null, 'code:kmp']
+    ] },
+  { n: 5, m: 1, d: 1, week: 2,
+    A: [
+      ['直接插入、希尔、冒泡、快速排序（挖坑法每趟结果）手推', 'P263–276'],
+      ['简单选择、堆排序（初始建堆与筛选调整）、二路归并、基数排序', 'P277–288'],
+      ['闭卷背死 8 种排序时间/空间/稳定性对比表（“快希选堆”不稳定）', 'P288–291']
+    ],
+    B: [
+      ['555 定时器三种电路识别与计算（单稳态 1.1RC、多谐 0.7(R₁+2R₂)C、施密特回差 ⅓V_CC）', 'P188–198'],
+      ['倒 T 型 DAC 输出电压与分辨率 1/(2ⁿ−1)、ADC 三种类型速度与抗干扰对比', 'P200–218'],
+      ['ROM 实现组合逻辑 & 存储器字扩展/位扩展芯片数计算', 'P222–232']
+    ],
+    C: [
+      ['纯 C 盲敲：快速排序（严蔚敏 Partition）+ 二路归并排序 + qsort 库调用', null, 'code:qsort'],
+      ['纯 C 限时机考模拟 #1（1.5–2 小时，3 道真题闭卷实战）', null, 'mock:s7_oj1']
+    ] },
+  { n: 6, m: 1, d: 2, week: 3,
+    A: [
+      ['数据结构笔试全真模拟卷 #1（严格限时 2 小时，优先用往年真题）', null, 'mock:s7_ds1'],
+      '1.5 小时逐题订正，重推所有卡壳的大题过程图'
+    ],
+    B: [
+      ['数电笔试全真模拟卷 #1（严格限时 2 小时）', null, 'mock:s7_dd1'],
+      '1.5 小时对照标准步骤订正（检查卡诺图圈法、有效触发沿、自启动结论）'
+    ],
+    C: [
+      ['纯 C 限时机考模拟 #2（限时 2 小时，3 题）', null, 'mock:s7_oj2'],
+      '专攻纯 C 读入输出边界（空树、单结点、n=0、不连通图、末尾空格）'
+    ] },
+  { n: 7, m: 1, d: 3, week: 3,
+    A: [
+      ['数据结构真题查漏卷 #2（或 6 类必考手推大题各重做 1 道）', null, 'mock:s7_ds2'],
+      '闭卷默写下方「保命纸一：数据结构笔试必背速查」'
+    ],
+    B: [
+      ['数电真题查漏卷 #2（重点计时重做时序分析、序列检测器、74161 改接、555）', null, 'mock:s7_dd2'],
+      '闭卷默写下方「保命纸二：数电笔试 11 条核心公式」'
+    ],
+    C: [
+      ['考前纯 C 定型（21:30 收工早睡）：一口气闭卷盲敲 6 大核心骨架（链表逆置、先序建树、BFS、Kruskal、Dijkstra、快排）', null, 'mock:s7_oj3']
+    ] }
+];
+
+const SURVIVAL_7D = {
+  ds: [
+    { id: 'sv-ds1', text: '循环队列（容量 M，少用一个单元）：空 front == rear；满 (rear + 1) % M == front；长 (rear − front + M) % M' },
+    { id: 'sv-ds2', text: '二叉树与哈夫曼：n₀ = n₂ + 1；完全二叉树 n 偶则 n₁ = 1、n 奇则 n₁ = 0；n 叶子哈夫曼树共 2n − 1 个结点且 n₁ = 0' },
+    { id: 'sv-ds3', text: '哈希查找失败 ASL：H(k) = k mod p 时，查找失败分母是 p（0..p−1 共 p 个散列位置），绝不是表长 m！' },
+    { id: 'sv-ds4', text: '8 种排序口诀：“快希选堆”不稳定，其余全稳定；空间仅快排 O(log n)、归并 O(n)、基数 O(r)，其余全 O(1)' }
+  ],
+  dd: [
+    { id: 'sv-dd1', text: '触发器次态方程：JK 为 Q* = JQ\' + K\'Q；D 为 Q* = D；T 为 Q* = T ⊕ Q；RS 为 Q* = S + R\'Q（约束 RS = 0）' },
+    { id: 'sv-dd2', text: '中规模组合：74138 输出 Yᵢ\' = mᵢ\' 低有效，求 F = Σmᵢ 接与非门；74151 四变量降维把第 4 变量填入 D₀..D₇ ∈ {0, 1, D, D\'}' },
+    { id: 'sv-dd3', text: '计数器改接 N 进制（从 0 计起）：异步清零（74161 CR\'、74290 R0(1)R0(2)）译状态 N；同步置数（74161 LD\'）译状态 N − 1' },
+    { id: 'sv-dd4', text: '555 定时器：单稳态 t_w ≈ 1.1RC；多谐 T ≈ 0.7(R₁+2R₂)C，占空比 (R₁+R₂)/(R₁+2R₂)；施密特（V_CO 悬空）V_T+ = ⅔V_CC，V_T− = ⅓V_CC，ΔV = ⅓V_CC' },
+    { id: 'sv-dd5', text: 'DAC 与存储器扩展：倒 T 型 v_o = −(V_REF / 2ⁿ)·Σ Dᵢ·2ⁱ，分辨率 1/(2ⁿ − 1)；芯片数 = 总容量 ÷ 单片容量，字扩展用译码器片选' }
+  ]
+};
+
+const RULES_7D = [
+  '<b>若某一场考试在 1/4 之后</b>（例如先考数电、两天后再考数据结构）：<b>考前 36 小时全天只攻即将开考的那一门</b>；第一门考完当天下午立刻把全部时间切给下一门。',
+  '<b>若数据结构笔试与纯 C 机考分开考</b>：笔试前一天停掉敲代码，全力画手推图（图论表格、AVL/B 树、哈希 ASL、排序每趟结果）；机考前一天只盲敲「🔥 7日必背纯C」模板。',
+  '<b>40 分钟卡点熔断机制</b>：上午或下午某一个小专题超时 40 分钟仍未啃动，立刻做记号跳过，绝不挤占当天后面的必考大题与晚间纯 C 盲敲时间。'
+];
+
+const MOCKS_7D = [
+  { id: 's7_oj1', type: 'oj', subj: '机考', name: '纯C机考模拟 #1', date: '1/1', day: 5, desc: '3 道题，限时 1.5–2 小时' },
+  { id: 's7_ds1', type: 'paper', subj: '数据结构', name: '数据结构笔试全真模拟 #1', date: '1/2', day: 6, desc: '限时 2 小时 + 1.5h 订正' },
+  { id: 's7_dd1', type: 'paper', subj: '数字电子技术', name: '数电笔试全真模拟 #1', date: '1/2', day: 6, desc: '限时 2 小时 + 1.5h 订正' },
+  { id: 's7_oj2', type: 'oj', subj: '机考', name: '纯C机考模拟 #2', date: '1/2', day: 6, desc: '3 道题，限时 2 小时 + 边界测试' },
+  { id: 's7_ds2', type: 'paper', subj: '数据结构', name: '数据结构真题查漏 #2', date: '1/3', day: 7, desc: '二轮真题 / 6 类大题重推' },
+  { id: 's7_dd2', type: 'paper', subj: '数字电子技术', name: '数电真题查漏 #2', date: '1/3', day: 7, desc: '时序设计 / 74161 / 555 计时练' },
+  { id: 's7_oj3', type: 'oj', subj: '机考', name: '考前6大纯C骨架盲敲过关', date: '1/3', day: 7, desc: '逆置/建树/BFS/Kruskal/Dijkstra/快排' }
+];
+
+
+/* =========================================================================
+   PART II · 状态持久化、双模式（7日决战 / 21日全编）与四大视图交互引擎
    ========================================================================= */
 
 const STORAGE_KEY = 'anamnesis_final_exam_tracker_v1';
+const ALL_MOCK_DEFS = [...MOCKS, ...MOCKS_7D];
 
-const ROMANS = [
-  '', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X',
-  'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'
-];
 const WEEKDAYS_ZH = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const WEEKDAYS_LA = ['Dies Solis', 'Dies Lunae', 'Dies Martis', 'Dies Mercurii', 'Dies Iovis', 'Dies Veneris', 'Dies Saturni'];
 const MONTHS_LA = { 12: 'Decembris', 1: 'Ianuarii' };
 
 function toRoman(n) {
   let num = Number(n);
-  if (!Number.isInteger(num) || num <= 0) return String(n);
+  if (num === 0) return '前夜';
+  if (!Number.isInteger(num) || num < 0) return String(n);
   const pairs = [
     [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
     [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
@@ -2716,10 +3007,47 @@ function escapeHTML(str) {
     .replace(/"/g, '&quot;');
 }
 
+function is7D() {
+  return STATE.planMode !== '21d';
+}
+
+function getPlanConfig() {
+  if (is7D()) {
+    return {
+      mode: '7d',
+      prefix: 's7-',
+      phases: PHASES_7D,
+      strategy: STRATEGY_7D,
+      schedule: SCHEDULE_7D,
+      slots: SLOTS_7D,
+      reviewText: REVIEW_TEXT_7D,
+      days: DAYS_7D,
+      rules: RULES_7D,
+      mocks: MOCKS_7D,
+      defaultExamDate: '2027-01-04',
+      allChipLabel: '全部 · VII+I 日'
+    };
+  }
+  return {
+    mode: '21d',
+    prefix: '',
+    phases: PHASES,
+    strategy: STRATEGY,
+    schedule: SCHEDULE,
+    slots: SLOTS,
+    reviewText: REVIEW_TEXT,
+    days: DAYS,
+    rules: RULES,
+    mocks: MOCKS,
+    defaultExamDate: '2027-01-06',
+    allChipLabel: '全部 · XXI 日'
+  };
+}
+
 /* ---- 默认状态构造 ---- */
 function createDefaultState() {
   const mocks = {};
-  MOCKS.forEach(m => {
+  ALL_MOCK_DEFS.forEach(m => {
     mocks[m.id] = {
       done: false,
       score: '',
@@ -2728,6 +3056,9 @@ function createDefaultState() {
     };
   });
   return {
+    planMode: '7d',
+    examDate7d: '2027-01-04',
+    examDate21d: '2027-01-06',
     view: 'chronicle',
     tasks: {},
     weekFilter: 0,
@@ -2735,6 +3066,7 @@ function createDefaultState() {
     canonMastered: {},
     canonFilter: { subj: 'all', lvl: 'all', status: 'all', q: '' },
     codeId: CODES[0].id,
+    codeFilter: 'core',
     codeMastered: {},
     codeQuery: '',
     sortState: { key: 'default', dir: 1, filter: 'all', recite: false, revealed: {} },
@@ -2759,6 +3091,8 @@ function loadState() {
     const merged = {
       ...base,
       ...parsed,
+      planMode: parsed.planMode === '21d' ? '21d' : '7d',
+      codeFilter: parsed.codeFilter === 'all' ? 'all' : 'core',
       tasks: { ...(parsed.tasks || {}) },
       canonMastered: { ...(parsed.canonMastered || {}) },
       canonFilter: { ...base.canonFilter, ...(parsed.canonFilter || {}) },
@@ -2770,7 +3104,7 @@ function loadState() {
       errors: Array.isArray(parsed.errors) ? parsed.errors : []
     };
     if (parsed.mocks && typeof parsed.mocks === 'object') {
-      MOCKS.forEach(m => {
+      ALL_MOCK_DEFS.forEach(m => {
         if (parsed.mocks[m.id]) {
           merged.mocks[m.id] = { ...base.mocks[m.id], ...parsed.mocks[m.id] };
         }
@@ -2807,8 +3141,8 @@ function buildLaurelSVG(pct, isBrand) {
   const leaves = [];
   const count = 9;
   for (let i = 0; i < count; i++) {
-    const t = i / (count - 1); // 0 (bottom) -> 1 (top)
-    const angDeg = 108 + t * 138; // left side: 108deg (bottom) to 246deg (top)
+    const t = i / (count - 1);
+    const angDeg = 108 + t * 138;
     const rad = (angDeg * Math.PI) / 180;
     const r = 68;
     const lx = 90 + r * Math.cos(rad);
@@ -2820,7 +3154,6 @@ function buildLaurelSVG(pct, isBrand) {
       `<path d="M0,0 C-5,-7 -4,-16 0,-22 C4,-16 5,-7 0,0 Z" fill="url(#bronze-grad)" opacity="0.92"/>` +
       `</g>`
     );
-    // Mirrored right side
     const rx = 180 - lx;
     const rotR = -rotL;
     leaves.push(
@@ -2831,6 +3164,7 @@ function buildLaurelSVG(pct, isBrand) {
   }
 
   if (isBrand) {
+    const sub = is7D() ? 'VII DIES' : 'XXI DIES';
     return `<svg viewBox="0 0 180 180" width="100%" height="100%" aria-hidden="true">
       <circle cx="90" cy="90" r="52" fill="none" stroke="rgba(217,192,138,.35)" stroke-width="1.5"/>
       <path d="M62,150 A68,68 0 1,1 118,150" fill="none" stroke="#B8924A" stroke-width="2"/>
@@ -2838,7 +3172,7 @@ function buildLaurelSVG(pct, isBrand) {
       <path d="M90,152 L74,168 L83,166 L90,156 L97,166 L106,168 Z" fill="#A83F24"/>
       <circle cx="90" cy="152" r="4" fill="#D9C08A"/>
       <text x="90" y="88" text-anchor="middle" fill="#F3E3B8" font-family="Cinzel, serif" font-size="24" font-weight="700" letter-spacing="3">ΑΩ</text>
-      <text x="90" y="110" text-anchor="middle" fill="#D9C08A" font-family="Cormorant Garamond, serif" font-size="13" letter-spacing="2">XXI DIES</text>
+      <text x="90" y="110" text-anchor="middle" fill="#D9C08A" font-family="Cormorant Garamond, serif" font-size="13" letter-spacing="2">${sub}</text>
     </svg>`;
   }
 
@@ -2867,32 +3201,36 @@ function buildLaurelSVG(pct, isBrand) {
 }
 
 /* ---- 任务规范化与统计 ---- */
-function normalizeTask(raw, dayNum, slotKey, idx) {
-  const id = `d${dayNum}-${slotKey}-${idx}`;
+function normalizeTask(raw, dayNum, slotKey, idx, prefix) {
+  const id = `${prefix}d${dayNum}-${slotKey}-${idx}`;
   if (Array.isArray(raw)) {
     return { id, text: raw[0], page: raw[1] || null, link: raw[2] || null };
   }
   return { id, text: String(raw), page: null, link: null };
 }
 
-function getDayTasks(day) {
+function getDayTasks(day, cfg) {
+  const c = cfg || getPlanConfig();
   const list = [];
-  SLOTS.forEach(s => {
+  c.slots.forEach(s => {
     (day[s.key] || []).forEach((raw, idx) => {
-      list.push({ ...normalizeTask(raw, day.n, s.key, idx), slot: s.key });
+      list.push({ ...normalizeTask(raw, day.n, s.key, idx, c.prefix), slot: s.key });
     });
   });
-  list.push({ id: `d${day.n}-R`, text: REVIEW_TEXT, page: null, link: null, slot: 'R' });
+  if (day.n !== 0) {
+    list.push({ id: `${c.prefix}d${day.n}-R`, text: c.reviewText, page: null, link: null, slot: 'R' });
+  }
   return list;
 }
 
 function computeStats() {
+  const cfg = getPlanConfig();
   let total = 0, done = 0;
   const bySlot = {
-    A: { label: '数据结构理论', cls: 'aegean', total: 0, done: 0 },
+    A: { label: '数据结构笔试', cls: 'aegean', total: 0, done: 0 },
     B: { label: '数字电子技术', cls: 'terra', total: 0, done: 0 },
-    C: { label: '机考编程实训', cls: '', total: 0, done: 0 },
-    R: { label: '晚间错题复盘', cls: 'aegean', total: 0, done: 0 }
+    C: { label: '纯 C 机考实训', cls: '', total: 0, done: 0 },
+    R: { label: '闭卷默写复盘', cls: 'aegean', total: 0, done: 0 }
   };
   const byWeek = {
     1: { total: 0, done: 0 },
@@ -2901,8 +3239,8 @@ function computeStats() {
   };
   const byDay = {};
 
-  DAYS.forEach(day => {
-    const tasks = getDayTasks(day);
+  cfg.days.forEach(day => {
+    const tasks = getDayTasks(day, cfg);
     let dDone = 0;
     tasks.forEach(t => {
       const ok = !!STATE.tasks[t.id];
@@ -2916,8 +3254,19 @@ function computeStats() {
         byWeek[day.week].done++;
       }
     });
-    byDay[day.n] = { total: tasks.length, done: dDone, complete: dDone === tasks.length };
+    byDay[day.n] = { total: tasks.length, done: dDone, complete: tasks.length > 0 && dDone === tasks.length };
   });
+
+  if (cfg.mode === '7d') {
+    [...SURVIVAL_7D.ds, ...SURVIVAL_7D.dd].forEach(sv => {
+      total++;
+      bySlot.R.total++;
+      if (STATE.tasks[sv.id]) {
+        done++;
+        bySlot.R.done++;
+      }
+    });
+  }
 
   const pct = total ? (done / total) * 100 : 0;
   return { total, done, pct, bySlot, byWeek, byDay };
@@ -2925,25 +3274,34 @@ function computeStats() {
 
 /* ---- 今日判定 ---- */
 function detectTodayDayNum() {
+  const cfg = getPlanConfig();
+  const days = cfg.days;
   const now = new Date();
   const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  for (const d of DAYS) {
+  for (const d of days) {
     const dt = dayDateObj(d).getTime();
     if (dt === todayMid) return { exact: d.n, target: d.n, status: 'in' };
   }
-  const firstMid = dayDateObj(DAYS[0]).getTime();
-  const lastMid = dayDateObj(DAYS[DAYS.length - 1]).getTime();
+  const firstMid = dayDateObj(days[0]).getTime();
+  const lastMid = dayDateObj(days[days.length - 1]).getTime();
   if (todayMid < firstMid) {
     const diff = Math.round((firstMid - todayMid) / 86400000);
-    return { exact: null, target: 1, status: 'before', diff };
+    return { exact: null, target: days[0].n, status: 'before', diff };
   }
   if (todayMid > lastMid) {
-    return { exact: null, target: 21, status: 'after' };
+    return { exact: null, target: days[days.length - 1].n, status: 'after' };
   }
-  return { exact: null, target: 1, status: 'in' };
+  return { exact: null, target: days[0].n, status: 'in' };
 }
 
-/* ---- 视图切换 ---- */
+function getExamTargetDate() {
+  const dateStr = is7D() ? (STATE.examDate7d || '2027-01-04') : (STATE.examDate21d || '2027-01-06');
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y || !m || !d) return new Date(2027, 0, 4, 8, 30, 0);
+  return new Date(y, m - 1, d, 8, 30, 0);
+}
+
+/* ---- 视图切换与模式切换 ---- */
 function switchView(viewName, skipScroll) {
   if (!['chronicle', 'canon', 'codex', 'tablets'].includes(viewName)) viewName = 'chronicle';
   STATE.view = viewName;
@@ -2960,47 +3318,116 @@ function switchView(viewName, skipScroll) {
   }
 }
 
+function switchPlanMode(mode) {
+  STATE.planMode = mode === '21d' ? '21d' : '7d';
+  STATE.weekFilter = 0;
+  if (STATE.planMode === '7d') STATE.codeFilter = 'core';
+  saveState();
+  renderStaticChronicleBlocks();
+  renderCountdown();
+  renderAll();
+  showToast(is7D() ? '已切换至：⚡ 七日极限决战计划（12/28 – 1/3）' : '已切换至：📜 二十一日完整编年计划（12/16 – 1/5）');
+}
+
 /* =========================================================================
-   VIEW I · 远征编年史 (21-Day Chronicle)
+   VIEW I · 远征编年史 (7-Day Sprint / 21-Day Chronicle)
    ========================================================================= */
 
 function renderStaticChronicleBlocks() {
-  /* 页首月桂徽章 */
+  const cfg = getPlanConfig();
+  const sprint = is7D();
+
+  /* 页首模式按钮与副标题 */
+  document.querySelectorAll('#modeSwitch .mode-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === cfg.mode);
+  });
   document.getElementById('brandLaurel').innerHTML = buildLaurelSVG(100, true);
+  document.getElementById('brandKicker').innerHTML = sprint
+    ? 'MMXXVI · MMXXVII &nbsp;·&nbsp; Decursus Septem Dierum'
+    : 'MMXXVI · MMXXVII &nbsp;·&nbsp; Expeditio Hiemalis';
+  document.getElementById('brandSub').textContent = sprint
+    ? '七日极限决战 · 数据结构（纯C机考）& 数字电子技术'
+    : '期末远征 · 数据结构（纯C机考）& 数字电子技术 复习编年';
+  document.getElementById('metaCycle').textContent = sprint ? '12/28 – 1/3' : '12/16 – 1/5';
+  document.getElementById('metaDS').textContent = '笔试 + 纯C机考';
+
+  /* 区块主标题与开考日选择器 */
+  const vHeadTitle = document.querySelector('#view-chronicle .section-title');
+  const vHeadLatin = document.querySelector('#view-chronicle .section-latin');
+  if (vHeadTitle) vHeadTitle.textContent = sprint ? '七日极限决战表' : '远征编年史';
+  if (vHeadLatin) vHeadLatin.textContent = sprint
+    ? 'The 7-Day Sprint · Decursus Septem Dierum'
+    : 'The 21-Day Chronicle · Annales Expeditionis';
+
+  const dateInput = document.getElementById('examDateInput');
+  if (dateInput) {
+    dateInput.value = sprint ? (STATE.examDate7d || '2027-01-04') : (STATE.examDate21d || '2027-01-06');
+  }
 
   /* 战略总纲 */
   const sBox = document.getElementById('strategyBox');
   sBox.innerHTML = `
-    <p style="margin:0 0 8px;font-size:14px;"><b>考试科目</b>：${escapeHTML(STRATEGY.科目)}</p>
+    <p style="margin:0 0 8px;font-size:14px;"><b>考试科目</b>：${escapeHTML(cfg.strategy.科目)}</p>
     <div class="alloc-bar" aria-label="时间分配比例">
-      <div class="alloc-ds" style="width:${STRATEGY.alloc.ds}%">数据结构 ≈ ${STRATEGY.alloc.ds}%（笔试 + 机考）</div>
-      <div class="alloc-dd" style="width:${STRATEGY.alloc.dd}%">数电 ≈ ${STRATEGY.alloc.dd}%（笔试）</div>
+      <div class="alloc-ds" style="width:${cfg.strategy.alloc.ds}%">数据结构 ≈ ${cfg.strategy.alloc.ds}%（笔试 + 纯C机考）</div>
+      <div class="alloc-dd" style="width:${cfg.strategy.alloc.dd}%">数电 ≈ ${cfg.strategy.alloc.dd}%（笔试）</div>
     </div>
     <ul class="strategy-list">
-      ${STRATEGY.points.slice(0, 2).map(p => `<li><span>${escapeHTML(p)}</span></li>`).join('')}
+      ${cfg.strategy.points.slice(0, 2).map(p => `<li><span>${escapeHTML(p)}</span></li>`).join('')}
     </ul>
-    <div class="notice">
-      <b>页码与排期说明</b>：${escapeHTML(STRATEGY.points[2])}<br>${escapeHTML(STRATEGY.points[3])}
+    <div class="notice ${sprint ? 'important' : ''}">
+      <b>页码与排期说明</b>：${escapeHTML(cfg.strategy.points[2])}<br>${escapeHTML(cfg.strategy.points[3])}
     </div>
   `;
 
   /* 每日时刻表 */
-  const schBox = document.getElementById('scheduleBox');
-  schBox.innerHTML = `<div class="schedule">${SCHEDULE.map(r => `
+  document.getElementById('scheduleTitle').innerHTML = sprint
+    ? '每日四段决战 <span class="la">Horologion · 每天 10 小时</span>'
+    : '每日时刻 <span class="la">Horologion · 约 8.5 小时</span>';
+  document.getElementById('scheduleBox').innerHTML = `<div class="schedule">${cfg.schedule.map(r => `
     <div class="sched-row">
       <div class="sched-time">${escapeHTML(r.time)}</div>
       <div class="sched-body"><b>${escapeHTML(r.name)}</b>${escapeHTML(r.text)}</div>
     </div>
   `).join('')}</div>`;
 
+  /* 7 日战略取舍面板 */
+  const triageEl = document.getElementById('triageSlab');
+  if (sprint) {
+    triageEl.classList.remove('hidden');
+    triageEl.innerHTML = `
+      <h3 class="slab-title">战略取舍总表 · 抓大放小 <span class="la">Delectus belli · 先砍掉低性价比内容</span></h3>
+      <div class="table-wrap">
+        <table class="classic-table triage-table">
+          <thead>
+            <tr><th style="width:170px">科目</th><th>🔥 全力锁死（占卷面 80%–85% 分值）</th><th style="width:32%">✂️ 果断战略放弃（老师未点名则 0 分钟投入）</th></tr>
+          </thead>
+          <tbody>
+            ${TRIAGE_7D.map(row => `
+              <tr>
+                <td><b>${escapeHTML(row.subj)}</b></td>
+                <td class="triage-keep">${row.keep}</td>
+                <td class="triage-drop">${row.drop}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else {
+    triageEl.classList.add('hidden');
+    triageEl.innerHTML = '';
+  }
+
   /* 调整规则 */
   document.getElementById('rulesBox').innerHTML =
-    `<ol class="rules-list">${RULES.map(r => `<li><span>${r}</span></li>`).join('')}</ol>`;
+    `<ol class="rules-list">${cfg.rules.map(r => `<li><span>${r}</span></li>`).join('')}</ol>`;
 }
 
 function renderCountdown() {
   const now = new Date();
-  const diff = EXAM_DATE.getTime() - now.getTime();
+  const targetDate = getExamTargetDate();
+  const diff = targetDate.getTime() - now.getTime();
   const pad = n => String(Math.max(0, n)).padStart(2, '0');
   if (diff <= 0) {
     document.getElementById('cdDays').textContent = '00';
@@ -3015,21 +3442,60 @@ function renderCountdown() {
     document.getElementById('cdSecs').textContent = pad(sec % 60);
   }
 
+  const cfg = getPlanConfig();
   const info = detectTodayDayNum();
   const line = document.getElementById('todayLine');
   const m = now.getMonth() + 1, d = now.getDate(), wd = WEEKDAYS_ZH[now.getDay()];
-  if (info.status === 'in' && info.exact) {
-    const dayObj = DAYS[info.exact - 1];
-    const ph = PHASES[dayObj.week - 1];
-    line.innerHTML = `今日 <b>${m}/${d} ${wd}</b> · 正处远征 <b>第 ${toRoman(info.exact)} 日</b>（第 ${dayObj.week} 周 · ${ph.title}）`;
+  if (info.status === 'in' && info.exact !== null) {
+    const dayObj = cfg.days.find(x => x.n === info.exact);
+    const ph = cfg.phases[dayObj.week - 1];
+    const dayTitle = dayObj.n === 0 ? '战前整备夜（20:40–22:30）' : `第 ${toRoman(dayObj.n)} 日`;
+    line.innerHTML = `今日 <b>${m}/${d} ${wd}</b> · 正处 <b>${dayTitle}</b>（${escapeHTML(ph.title)}）`;
   } else if (info.status === 'before') {
-    line.innerHTML = `今日 <b>${m}/${d} ${wd}</b>（远征前 ${info.diff} 日）· 首日 <b>I（12/16 周三）</b> 即将启程`;
+    const first = cfg.days[0];
+    line.innerHTML = `今日 <b>${m}/${d} ${wd}</b>（距启程 ${info.diff} 日）· 首日 <b>${first.m}/${first.d}</b> 即将开始`;
   } else {
-    line.innerHTML = `今日 <b>${m}/${d} ${wd}</b> · 二十一日远征圆满收官，从容赴考！`;
+    line.innerHTML = `今日 <b>${m}/${d} ${wd}</b> · 冲刺计划已全部收官，沉着应战！`;
   }
 }
 
+function renderSurvivalSlab() {
+  const el = document.getElementById('survivalSlab');
+  if (!is7D()) {
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    return;
+  }
+  el.classList.remove('hidden');
+  const buildList = arr => `<ul class="task-list">${arr.map(it => {
+    const ok = !!STATE.tasks[it.id];
+    return `<li class="task ${ok ? 'done' : ''}">
+      <input type="checkbox" id="${it.id}" data-task="${it.id}" ${ok ? 'checked' : ''}>
+      <label for="${it.id}"><span class="t">${escapeHTML(it.text)}</span></label>
+    </li>`;
+  }).join('')}</ul>`;
+
+  const dsDone = SURVIVAL_7D.ds.filter(x => STATE.tasks[x.id]).length;
+  const ddDone = SURVIVAL_7D.dd.filter(x => STATE.tasks[x.id]).length;
+
+  el.innerHTML = `
+    <h3 class="slab-title">考前一天必默写的两张“保命纸” <span class="la">Tabulae Salutis · 闭卷默写打钩</span></h3>
+    <div class="survival-grid">
+      <div class="survival-col ds">
+        <h4><span>保命纸一 · 数据结构笔试必背速查</span><span class="la">${dsDone}/${SURVIVAL_7D.ds.length}</span></h4>
+        ${buildList(SURVIVAL_7D.ds)}
+      </div>
+      <div class="survival-col dd">
+        <h4><span>保命纸二 · 数电笔试 11 条核心公式速查</span><span class="la">${ddDone}/${SURVIVAL_7D.dd.length}</span></h4>
+        ${buildList(SURVIVAL_7D.dd)}
+      </div>
+    </div>
+  `;
+}
+
 function renderChronicle() {
+  const cfg = getPlanConfig();
+  const sprint = is7D();
   const stats = computeStats();
   const todayInfo = detectTodayDayNum();
 
@@ -3053,17 +3519,18 @@ function renderChronicle() {
     </div>`;
   }).join('');
 
-  /* 三周宏观阶段卡片 */
+  /* 三阶段宏观卡片 */
   const pg = document.getElementById('phaseGrid');
-  pg.innerHTML = PHASES.map(ph => {
+  pg.innerHTML = cfg.phases.map(ph => {
     const ws = stats.byWeek[ph.week];
     const wp = ws.total ? (ws.done / ws.total) * 100 : 0;
     const isActive = STATE.weekFilter === ph.week;
     const isBronze = ws.total > 0 && ws.done === ws.total;
-    return `<article class="slab phase-card ${isActive ? 'active' : ''}" data-week="${ph.week}" title="点击筛选第 ${ph.week} 周">
+    const kicker = ph.label || `PHASE ${ph.roman} · 第 ${ph.week} 周`;
+    return `<article class="slab phase-card ${isActive ? 'active' : ''}" data-week="${ph.week}" title="点击筛选${escapeHTML(ph.title)}">
       <div class="doric ${isBronze ? 'bronze' : ''}" aria-hidden="true"><div class="shaft"></div></div>
       <div class="phase-body">
-        <div class="phase-roman">PHASE ${ph.roman} · 第 ${ph.week} 周</div>
+        <div class="phase-roman">${escapeHTML(kicker)}</div>
         <h3 class="phase-title">${escapeHTML(ph.title)} <span class="la">${escapeHTML(ph.latin)}</span></h3>
         <div class="phase-dates">${escapeHTML(ph.dates)}</div>
         <p class="phase-goal">${escapeHTML(ph.goal)}</p>
@@ -3073,52 +3540,56 @@ function renderChronicle() {
     </article>`;
   }).join('');
 
-  /* 周筛选芯片 */
+  /* 阶段筛选芯片 */
   const wf = document.getElementById('weekFilter');
   const weeks = [
-    { w: 0, label: '全部 · XXI 日', cnt: `${stats.done}/${stats.total}` },
-    { w: 1, label: '第 1 周 · 打基础', cnt: `${stats.byWeek[1].done}/${stats.byWeek[1].total}` },
-    { w: 2, label: '第 2 周 · 攻重点', cnt: `${stats.byWeek[2].done}/${stats.byWeek[2].total}` },
-    { w: 3, label: '第 3 周 · 练题冲刺', cnt: `${stats.byWeek[3].done}/${stats.byWeek[3].total}` }
+    { w: 0, label: cfg.allChipLabel, cnt: `${stats.done}/${stats.total}` },
+    ...cfg.phases.map(ph => ({
+      w: ph.week,
+      label: sprint ? `${ph.label} · ${ph.title}` : `第 ${ph.week} 周 · ${ph.title}`,
+      cnt: `${stats.byWeek[ph.week].done}/${stats.byWeek[ph.week].total}`
+    }))
   ];
   wf.innerHTML = weeks.map(it => `
     <button type="button" class="chip ${STATE.weekFilter === it.w ? 'active' : ''}" data-week="${it.w}">
-      <span>${it.label}</span><span class="chip-count">${it.cnt}</span>
+      <span>${escapeHTML(it.label)}</span><span class="chip-count">${it.cnt}</span>
     </button>
   `).join('');
   document.getElementById('hideDoneDays').checked = !!STATE.hideDoneDays;
 
-  /* 21 日罗马数字跳转矩阵 */
+  /* 罗马数字跳转矩阵 */
   const dj = document.getElementById('dayJump');
-  dj.innerHTML = DAYS.map(day => {
+  dj.classList.toggle('compact', sprint);
+  dj.innerHTML = cfg.days.map(day => {
     const ds = stats.byDay[day.n];
     const dp = ds.total ? (ds.done / ds.total) * 100 : 0;
     const isToday = todayInfo.exact === day.n;
     const dim = STATE.weekFilter !== 0 && STATE.weekFilter !== day.week;
+    const disp = day.badge || toRoman(day.n);
     return `<button type="button" class="jump-chip ${ds.complete ? 'done' : ''} ${isToday ? 'today' : ''} ${dim ? 'dim' : ''}"
-      data-day="${day.n}" title="第 ${toRoman(day.n)} 日（${day.m}/${day.d}）：${ds.done}/${ds.total}">
-      <span>${toRoman(day.n)}</span>
+      data-day="${day.n}" title="${disp}（${day.m}/${day.d}）：${ds.done}/${ds.total}">
+      <span>${escapeHTML(disp)}</span>
       <small>${day.m}/${day.d}</small>
       <span class="jfill" style="width:${dp.toFixed(0)}%"></span>
     </button>`;
   }).join('');
 
-  /* 21 张每日石板卡片 */
+  /* 每日石板卡片列表 */
   const dl = document.getElementById('dayList');
-  dl.innerHTML = DAYS.map(day => {
+  dl.innerHTML = cfg.days.map(day => {
     const ds = stats.byDay[day.n];
     const dp = ds.total ? (ds.done / ds.total) * 100 : 0;
     const dt = dayDateObj(day);
     const wdZh = WEEKDAYS_ZH[dt.getDay()];
     const wdLa = WEEKDAYS_LA[dt.getDay()];
-    const ph = PHASES[day.week - 1];
+    const ph = cfg.phases[day.week - 1];
     const isToday = todayInfo.exact === day.n;
     const hidden =
       (STATE.weekFilter !== 0 && STATE.weekFilter !== day.week) ||
       (STATE.hideDoneDays && ds.complete);
 
-    const colsHtml = SLOTS.map(slot => {
-      const items = (day[slot.key] || []).map((raw, idx) => normalizeTask(raw, day.n, slot.key, idx));
+    const colsHtml = cfg.slots.map(slot => {
+      const items = (day[slot.key] || []).map((raw, idx) => normalizeTask(raw, day.n, slot.key, idx, cfg.prefix));
       const liHtml = items.map(t => {
         const checked = !!STATE.tasks[t.id];
         const pageBadge = t.page ? `<span class="page-tag">${escapeHTML(slot.pagePrefix + t.page)}</span>` : '';
@@ -3126,7 +3597,7 @@ function renderChronicle() {
         if (t.link) {
           const [kind, target] = t.link.split(':');
           if (kind === 'code') {
-            linkBtn = `<button type="button" class="link-tag" data-goto-code="${escapeHTML(target)}" title="前往代码神庙查看 C 模板">⇢ 代码</button>`;
+            linkBtn = `<button type="button" class="link-tag" data-goto-code="${escapeHTML(target)}" title="前往代码神庙查看纯 C 模板">⇢ 纯C代码</button>`;
           } else if (kind === 'mock') {
             linkBtn = `<button type="button" class="link-tag mock" data-goto-mock="${escapeHTML(target)}" title="前往试炼场登记模拟考成绩">⇢ 模考</button>`;
           }
@@ -3139,25 +3610,30 @@ function renderChronicle() {
       return `<div class="day-col ${slot.key}">
         <div class="col-head">
           <span class="zh">${slot.zh}</span>
-          <span class="time">${slot.time}</span>
+          <span class="time">${day.n === 0 ? '20:40–22:30 · Pridie' : slot.time}</span>
         </div>
         <ul class="task-list">${liHtml}</ul>
       </div>`;
     }).join('');
 
-    const revId = `d${day.n}-R`;
+    const revId = `${cfg.prefix}d${day.n}-R`;
     const revDone = !!STATE.tasks[revId];
+    const romanDisp = day.badge || toRoman(day.n);
+    const titleStrong = day.n === 0
+      ? `${day.m}/${day.d} ${wdZh} · ${day.titleTag}`
+      : `${day.m}/${day.d} ${wdZh} · 第 ${day.n} 天${sprint ? '（共 7 天）' : ''}`;
+    const phaseBadge = sprint ? `${ph.label} · ${ph.title}` : `第 ${day.week} 周 · ${ph.title}`;
 
     return `<article class="slab day-card ${isToday ? 'today' : ''} ${ds.complete ? 'complete' : ''} ${hidden ? 'hidden' : ''}" id="day-${day.n}">
       <div class="doric ${ds.complete ? 'bronze' : ''}" aria-hidden="true"><div class="shaft"></div></div>
       <div class="day-inner">
         <div class="day-head">
-          <div class="day-roman">${toRoman(day.n)}</div>
+          <div class="day-roman">${escapeHTML(romanDisp)}</div>
           <div class="day-date">
-            <strong>${day.m}/${day.d} ${wdZh} · 第 ${day.n} 天</strong>
+            <strong>${escapeHTML(titleStrong)}</strong>
             <span>${wdLa} · ${toRoman(day.d)} ${MONTHS_LA[day.m]}</span>
           </div>
-          <span class="week-tag">第 ${day.week} 周 · ${escapeHTML(ph.title)}</span>
+          <span class="week-tag">${escapeHTML(phaseBadge)}</span>
           ${isToday ? '<span class="today-ribbon">今日 · HODIE</span>' : ''}
           <div class="day-progress">
             <div class="bar"><div class="bar-fill" style="width:${dp.toFixed(1)}%"></div></div>
@@ -3166,19 +3642,22 @@ function renderChronicle() {
           </div>
         </div>
         <div class="day-cols">${colsHtml}</div>
-        <div class="day-foot">
+        ${day.n === 0 ? '' : `<div class="day-foot">
           <div class="task ${revDone ? 'done' : ''}">
             <input type="checkbox" id="${revId}" data-task="${revId}" ${revDone ? 'checked' : ''}>
-            <label for="${revId}"><span class="t">${escapeHTML(REVIEW_TEXT)}</span></label>
+            <label for="${revId}"><span class="t">${escapeHTML(cfg.reviewText)}</span></label>
           </div>
-        </div>
+        </div>`}
       </div>
     </article>`;
   }).join('');
+
+  renderSurvivalSlab();
 }
 
 function jumpToDay(dayNum) {
-  const day = DAYS[dayNum - 1];
+  const cfg = getPlanConfig();
+  const day = cfg.days.find(d => d.n === dayNum);
   if (!day) return;
   let needRender = false;
   if (STATE.weekFilter !== 0 && STATE.weekFilter !== day.week) {
@@ -3208,8 +3687,8 @@ function jumpToDay(dayNum) {
 
 function renderCanon() {
   const f = STATE.canonFilter;
+  const sprint = is7D();
 
-  /* 顶部双科掌握度统计 */
   const statsEl = document.getElementById('canonStats');
   statsEl.innerHTML = ['ds', 'dd'].map(sk => {
     const items = CANON.filter(c => c.s === sk);
@@ -3235,7 +3714,6 @@ function renderCanon() {
     </article>`;
   }).join('');
 
-  /* 筛选器芯片 */
   document.getElementById('canonSubj').innerHTML = [
     { k: 'all', label: '全部科目', cnt: CANON.length },
     { k: 'ds', label: '数据结构', cnt: CANON.filter(c => c.s === 'ds').length },
@@ -3244,9 +3722,9 @@ function renderCanon() {
 
   document.getElementById('canonLvl').innerHTML = [
     { k: 'all', label: '全部等级', cls: '' },
-    { k: 'must', label: '★★★ 必考', cls: 'terra' },
-    { k: 'often', label: '★★ 常考', cls: 'bronze' },
-    { k: 'know', label: '★ 了解', cls: 'muted' }
+    { k: 'must', label: '★★★ 必考（死磕满分）', cls: 'terra' },
+    { k: 'often', label: '★★ 常考（抓准公式）', cls: 'bronze' },
+    { k: 'know', label: sprint ? '★ 了解（7日建议放弃）' : '★ 了解', cls: 'muted' }
   ].map(o => `<button type="button" class="chip ${o.cls} ${f.lvl === o.k ? 'active' : ''}" data-canon-lvl="${o.k}">${o.label}</button>`).join('');
 
   document.getElementById('canonStatus').innerHTML = [
@@ -3258,7 +3736,6 @@ function renderCanon() {
   const qInput = document.getElementById('canonQuery');
   if (qInput.value !== f.q) qInput.value = f.q;
 
-  /* 过滤条目 */
   const kw = f.q.trim().toLowerCase();
   const filtered = CANON.filter(item => {
     if (f.subj !== 'all' && item.s !== f.subj) return false;
@@ -3276,7 +3753,6 @@ function renderCanon() {
     return;
   }
 
-  /* 按科目分组渲染 */
   const groups = ['ds', 'dd']
     .map(sk => ({ sk, items: filtered.filter(c => c.s === sk) }))
     .filter(g => g.items.length > 0);
@@ -3284,12 +3760,15 @@ function renderCanon() {
   listEl.innerHTML = groups.map(g => `
     <div class="canon-group">
       <div class="canon-group-head">
-        <h3>${SUBJECTS[g.sk]} · ${g.sk === 'ds' ? 'Structurae Datorum' : ' Ars Electronica Digitalis'}</h3>
+        <h3>${SUBJECTS[g.sk]} · ${g.sk === 'ds' ? 'Structurae Datorum' : 'Ars Electronica Digitalis'}</h3>
       </div>
       <div class="canon-items">
         ${g.items.map(it => {
           const m = !!STATE.canonMastered[it.id];
           const lv = LEVELS[it.l];
+          const skipBadge = (sprint && it.l === 'know')
+            ? `<span class="skip-7d-badge">✂️ 7日冲刺建议跳过</span>`
+            : '';
           return `<article class="slab canon-item ${it.l} ${m ? 'mastered' : ''}">
             <div class="ci-check">
               <input type="checkbox" id="ci-${it.id}" data-canon-check="${it.id}" ${m ? 'checked' : ''}>
@@ -3299,6 +3778,7 @@ function renderCanon() {
               <div class="ci-top">
                 <span class="lvl-tag ${it.l}">${lv.stars} ${lv.zh}</span>
                 <span class="subj-tag ${it.s}">${SUBJECTS[it.s]}</span>
+                ${skipBadge}
                 <span class="ci-title">${escapeHTML(it.title)}</span>
               </div>
               <p class="ci-detail">${escapeHTML(it.detail)}</p>
@@ -3312,7 +3792,7 @@ function renderCanon() {
 }
 
 /* =========================================================================
-   VIEW III · 算法与代码神庙 (Codex of C & Sorting)
+   VIEW III · 算法与代码神庙 (Codex of Pure C & Sorting)
    ========================================================================= */
 
 const C_KEYWORDS = new Set([
@@ -3324,7 +3804,7 @@ const C_TYPES = new Set([
   'void', 'int', 'char', 'long', 'short', 'unsigned', 'signed', 'float', 'double',
   'size_t', 'NULL', 'INT_MAX', 'INT_MIN',
   'ElemType', 'SqList', 'LNode', 'LinkList', 'DuLNode', 'DuLinkList',
-  'SqStack', 'SNode', 'LinkStack', 'SqQueue', 'MyQueue', 'Node',
+  'SqStack', 'SNode', 'LinkStack', 'SqQueue', 'MyQueue', 'Node', 'Item',
   'Triple', 'TSMatrix', 'BiTNode', 'BiTree', 'HTNode', 'BSTNode', 'BSTree', 'AVLNode',
   'MGraph', 'ArcNode', 'ALGraph', 'Graph', 'Edge', 'DAG', 'AOE', 'OpenHash', 'HNode'
 ]);
@@ -3370,7 +3850,7 @@ function renderCodexNotes() {
   const el = document.getElementById('codexNotes');
   el.innerHTML = `
     <article class="slab">
-      <h3 class="slab-title">考前必查 <span class="la">Praemonitio</span></h3>
+      <h3 class="slab-title">纯 C 铁律 <span class="la">Sine C++ STL</span></h3>
       <div class="notice important" style="margin-top:0">${escapeHTML(CODEX_NOTES.important)}</div>
     </article>
     <article class="slab">
@@ -3385,8 +3865,19 @@ function renderCodexNotes() {
 }
 
 function renderCodex() {
-  const masteredCnt = CODES.filter(c => STATE.codeMastered[c.id]).length;
-  document.getElementById('codeCount').textContent = `已默写掌握 ${masteredCnt} / ${CODES.length} 个核心 C 模板`;
+  const coreTotal = CODES.filter(c => CORE_7D_CODES.has(c.id)).length;
+  const coreDone = CODES.filter(c => CORE_7D_CODES.has(c.id) && STATE.codeMastered[c.id]).length;
+  const allDone = CODES.filter(c => STATE.codeMastered[c.id]).length;
+
+  document.getElementById('codeCount').textContent = STATE.codeFilter === 'core'
+    ? `7日必背纯C已掌握 ${coreDone} / ${coreTotal}（总库 ${allDone}/${CODES.length}）`
+    : `全部纯C模板已掌握 ${allDone} / ${CODES.length}`;
+
+  document.getElementById('codeFilter').innerHTML = [
+    { k: 'core', label: `🔥 7日必背纯C (${coreTotal})`, cls: 'terra' },
+    { k: 'all', label: `全部模板 (${CODES.length})`, cls: '' }
+  ].map(o => `<button type="button" class="chip ${o.cls} ${STATE.codeFilter === o.k ? 'active' : ''}" data-code-filter="${o.k}">${o.label}</button>`).join('');
+
   const qEl = document.getElementById('codeQuery');
   if (qEl.value !== STATE.codeQuery) qEl.value = STATE.codeQuery;
 
@@ -3398,6 +3889,7 @@ function renderCodex() {
   Object.keys(CODE_CATS).forEach(catKey => {
     const group = CODES.filter(c => c.cat === catKey);
     const visible = group.filter(c => {
+      if (STATE.codeFilter === 'core' && !CORE_7D_CODES.has(c.id)) return false;
       if (!kw) return true;
       return (`${c.id} ${c.title} ${c.desc} ${c.ref}`).toLowerCase().includes(kw);
     });
@@ -3405,39 +3897,53 @@ function renderCodex() {
       globalNum += group.length;
       return;
     }
-    const doneInCat = group.filter(c => STATE.codeMastered[c.id]).length;
-    html += `<div class="code-cat"><span>${CODE_CATS[catKey]}</span><span>${doneInCat}/${group.length}</span></div>`;
+    const pool = STATE.codeFilter === 'core' ? group.filter(c => CORE_7D_CODES.has(c.id)) : group;
+    const doneInCat = pool.filter(c => STATE.codeMastered[c.id]).length;
+    html += `<div class="code-cat"><span>${CODE_CATS[catKey]}</span><span>${doneInCat}/${pool.length}</span></div>`;
     group.forEach(c => {
       globalNum++;
       if (!visible.includes(c)) return;
       const isAct = c.id === STATE.codeId;
       const isOk = !!STATE.codeMastered[c.id];
+      const isCore = CORE_7D_CODES.has(c.id);
+      const badge = (STATE.codeFilter === 'all' && isCore) ? `<span class="core-badge">必背</span>` : '';
       html += `<button type="button" class="code-link ${isAct ? 'active' : ''}" data-code-id="${c.id}">
         <span class="cid">#${String(globalNum).padStart(2, '0')}</span>
-        <span>${escapeHTML(c.title)}</span>
+        <span>${escapeHTML(c.title)}${badge}</span>
         <span class="ok">${isOk ? '✦' : ''}</span>
       </button>`;
     });
   });
 
-  idxEl.innerHTML = html || `<div class="empty">无匹配模板</div>`;
+  idxEl.innerHTML = html || `<div class="empty">无匹配纯 C 模板</div>`;
   renderActiveCode();
 }
 
 function renderActiveCode() {
-  const idx = CODES.findIndex(c => c.id === STATE.codeId);
-  const item = CODES[idx >= 0 ? idx : 0];
-  const curIdx = idx >= 0 ? idx : 0;
-  const prev = CODES[(curIdx - 1 + CODES.length) % CODES.length];
-  const next = CODES[(curIdx + 1) % CODES.length];
+  const navPool = STATE.codeFilter === 'core'
+    ? CODES.filter(c => CORE_7D_CODES.has(c.id))
+    : CODES;
+  const fullIdx = CODES.findIndex(c => c.id === STATE.codeId);
+  const item = CODES[fullIdx >= 0 ? fullIdx : 0];
+  const curFullIdx = fullIdx >= 0 ? fullIdx : 0;
+
+  const poolIdx = navPool.findIndex(c => c.id === item.id);
+  const prev = poolIdx >= 0
+    ? navPool[(poolIdx - 1 + navPool.length) % navPool.length]
+    : CODES[(curFullIdx - 1 + CODES.length) % CODES.length];
+  const next = poolIdx >= 0
+    ? navPool[(poolIdx + 1) % navPool.length]
+    : CODES[(curFullIdx + 1) % CODES.length];
+
   const lines = item.code.split('\n');
   const gutter = lines.map((_, i) => i + 1).join('\n');
   const mastered = !!STATE.codeMastered[item.id];
+  const isCore = CORE_7D_CODES.has(item.id);
 
   document.getElementById('codexMain').innerHTML = `
     <article class="slab code-header">
-      <div class="crumbs">${CODE_CATS[item.cat]} &nbsp;·&nbsp; ${escapeHTML(item.ref)} &nbsp;·&nbsp; 模板 #${String(curIdx + 1).padStart(2, '0')} / ${CODES.length}</div>
-      <h3>${escapeHTML(item.title)}</h3>
+      <div class="crumbs">${CODE_CATS[item.cat]} &nbsp;·&nbsp; ${escapeHTML(item.ref)} &nbsp;·&nbsp; 模板 #${String(curFullIdx + 1).padStart(2, '0')} / ${CODES.length}</div>
+      <h3>${escapeHTML(item.title)} ${isCore ? '<span class="core-badge" style="font-size:12px;padding:2px 8px">🔥 7日必背纯C</span>' : ''}</h3>
       <p>${escapeHTML(item.desc)}</p>
       <ul class="code-points">
         ${item.points.map(p => `<li>${escapeHTML(p)}</li>`).join('')}
@@ -3445,7 +3951,7 @@ function renderActiveCode() {
       <div class="code-actions">
         <label class="toggle">
           <input type="checkbox" data-code-master="${item.id}" ${mastered ? 'checked' : ''}>
-          <span><b>已能闭卷默写此模板</b></span>
+          <span><b>已能纯 C 闭卷盲敲通过</b></span>
         </label>
         <div style="margin-left:auto;display:flex;gap:8px;">
           <button type="button" class="btn btn-ghost small" data-code-id="${prev.id}">← 上一模板</button>
@@ -3456,8 +3962,8 @@ function renderActiveCode() {
     <div class="code-frame">
       <div class="code-bar">
         <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-        <span>${escapeHTML(item.id)}.c &nbsp;·&nbsp; ISO C99 &nbsp;·&nbsp; ${lines.length} lines</span>
-        <button type="button" class="copy-btn" id="btnCopyCode" data-copy-id="${item.id}">复制代码 · COPIA</button>
+        <span>${escapeHTML(item.id)}.c &nbsp;·&nbsp; Pure ISO C99 (No STL) &nbsp;·&nbsp; ${lines.length} lines</span>
+        <button type="button" class="copy-btn" id="btnCopyCode" data-copy-id="${item.id}">复制纯 C 代码 · COPIA</button>
       </div>
       <div class="code-scroll">
         <pre class="code-gutter" aria-hidden="true">${gutter}</pre>
@@ -3474,10 +3980,10 @@ function copyText(text, btn) {
       btn.textContent = '已复制 ✓';
       setTimeout(() => {
         btn.classList.remove('copied');
-        btn.textContent = '复制代码 · COPIA';
+        btn.textContent = '复制纯 C 代码 · COPIA';
       }, 1600);
     }
-    showToast('C 语言模板已复制到剪贴板');
+    showToast('纯 C 语言模板已复制到剪贴板');
   };
 
   if (navigator.clipboard && window.isSecureContext) {
@@ -3507,7 +4013,7 @@ function renderSortTable() {
   document.getElementById('sortFilter').innerHTML = [
     { k: 'all', label: '全部 8 种' },
     { k: 'stable', label: '稳定 ✅' },
-    { k: 'unstable', label: '不稳定 ❌' },
+    { k: 'unstable', label: '不稳定 ❌（快希选堆）' },
     { k: 'fast', label: '平均 O(n log n)' }
   ].map(o => `<button type="button" class="chip ${st.filter === o.k ? 'active' : ''}" data-sort-filter="${o.k}">${o.label}</button>`).join('');
 
@@ -3542,7 +4048,7 @@ function renderSortTable() {
     { k: 'best', label: '最好时间' },
     { k: 'space', label: '空间' },
     { k: 'stable', label: '是否稳定' },
-    { k: 'note', label: '关键性质（点击行查看 C 代码）', nosort: true }
+    { k: 'note', label: '关键性质（点击行查看纯 C 代码）', nosort: true }
   ];
 
   const thead = `<thead><tr>${cols.map(c => {
@@ -3579,7 +4085,6 @@ function renderSortTable() {
    ========================================================================= */
 
 function renderStelae() {
-  /* 分类筛选芯片 */
   const cats = [{ k: 'all', label: '全部碑文', cnt: CARDS.length }].concat(
     Object.keys(CARD_CATS).map(k => ({
       k, label: CARD_CATS[k], cnt: CARDS.filter(c => c.cat === k).length
@@ -3635,10 +4140,19 @@ function renderStelae() {
 }
 
 function renderMocks() {
-  /* 第 3 周 7 天冲刺战历（12/30 Day XV – 1/5 Day XXI） */
-  const week3Days = DAYS.filter(d => d.week === 3);
-  document.getElementById('mockSchedule').innerHTML = week3Days.map(d => {
-    const evs = MOCKS.filter(m => m.day === d.n);
+  const cfg = getPlanConfig();
+  const activeMocks = cfg.mocks;
+  const calDays = is7D() ? DAYS_7D.filter(d => d.n >= 1) : DAYS.filter(d => d.week === 3);
+
+  const daySummary7d = {
+    1: '线性结构 + 卡诺图',
+    2: '树/哈夫曼 + 74138/151',
+    3: '图论全家桶 + 时序分析',
+    4: '查找全章 + 时序设计/74161'
+  };
+
+  document.getElementById('mockSchedule').innerHTML = calDays.map(d => {
+    const evs = activeMocks.filter(m => m.day === d.n);
     let evHtml = '';
     if (evs.length) {
       evHtml = evs.map(m => {
@@ -3646,6 +4160,8 @@ function renderMocks() {
         const done = STATE.mocks[m.id] && STATE.mocks[m.id].done ? 'done' : '';
         return `<span class="${cls} ${done}">${escapeHTML(m.name)}</span>`;
       }).join('');
+    } else if (is7D()) {
+      evHtml = `<span>${escapeHTML(daySummary7d[d.n] || '核心突破')}</span>`;
     } else if (d.n === 15) {
       evHtml = `<span>排序 &amp; DAC/ADC 收尾</span>`;
     } else {
@@ -3658,7 +4174,6 @@ function renderMocks() {
     </div>`;
   }).join('');
 
-  /* 笔试模拟卷表 & 限时机考表 */
   const buildTable = (list, scoreHeader) => `
     <thead>
       <tr><th>完卷</th><th>场次与日期</th><th>${scoreHeader}</th><th>得分率</th><th>薄弱点与复盘记录</th></tr>
@@ -3687,15 +4202,16 @@ function renderMocks() {
     </tbody>
   `;
 
-  document.getElementById('mockPaper').innerHTML = buildTable(MOCKS.filter(m => m.type === 'paper'), '成绩 / 满分');
-  document.getElementById('mockOJ').innerHTML = buildTable(MOCKS.filter(m => m.type === 'oj'), '总分 / 满分');
+  document.getElementById('mockPaper').innerHTML = buildTable(activeMocks.filter(m => m.type === 'paper'), '成绩 / 满分');
+  document.getElementById('mockOJ').innerHTML = buildTable(activeMocks.filter(m => m.type === 'oj'), '总分 / 满分');
   renderMockChart();
 }
 
 function renderMockChart() {
-  const W = 820, H = 224, padL = 64, padR = 62, padT = 24, padB = 48;
+  const activeMocks = getPlanConfig().mocks;
+  const W = 820, H = 224, padL = 64, padR = 66, padT = 24, padB = 48;
   const plotW = W - padL - padR, plotH = H - padT - padB;
-  const stepX = plotW / (MOCKS.length - 1);
+  const stepX = plotW / Math.max(1, activeMocks.length - 1);
 
   const grids = [0, 25, 50, 75, 100].map(g => {
     const y = padT + plotH * (1 - g / 100);
@@ -3704,14 +4220,23 @@ function renderMockChart() {
   }).join('');
 
   const pts = [];
-  const bars = MOCKS.map((m, idx) => {
+  const bars = activeMocks.map((m, idx) => {
     const x = padL + idx * stepX;
     const rec = STATE.mocks[m.id] || {};
     const sNum = parseFloat(rec.score);
     const mNum = parseFloat(rec.max) || 100;
     const has = !Number.isNaN(sNum) && rec.score !== '' && mNum > 0;
     const pct = has ? Math.max(0, Math.min(100, (sNum / mNum) * 100)) : null;
-    const shortName = m.name.replace('数据结构笔试', 'DS ').replace('数电', '数电 ').replace('机考模拟', '机考');
+    const shortName = m.name
+      .replace('数据结构笔试全真模拟', 'DS模考')
+      .replace('数据结构真题查漏', 'DS查漏')
+      .replace('数据结构笔试模拟卷', 'DS模拟')
+      .replace('数电笔试全真模拟', '数电模考')
+      .replace('数电真题查漏', '数电查漏')
+      .replace('数电模拟卷', '数电模拟')
+      .replace('纯C机考模拟', '纯C机考')
+      .replace('考前6大纯C骨架盲敲过关', '6骨架定型')
+      .replace('机考模拟', '机考');
     const color = m.subj === '数据结构' ? '#182B49' : m.subj === '数字电子技术' ? '#A83F24' : '#B8924A';
 
     let pointSvg = `<circle cx="${x.toFixed(1)}" cy="${(padT + plotH).toFixed(1)}" r="3.5" fill="#D5CBB8"/>`;
@@ -3725,7 +4250,7 @@ function renderMockChart() {
       `;
     }
     return `${pointSvg}
-      <text x="${x.toFixed(1)}" y="${H - 22}" text-anchor="middle" fill="#221F1D" font-size="11.5">${escapeHTML(shortName)}</text>
+      <text x="${x.toFixed(1)}" y="${H - 22}" text-anchor="middle" fill="#221F1D" font-size="11.2">${escapeHTML(shortName)}</text>
       <text x="${x.toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="#8A7F70" font-family="Cinzel, serif" font-size="10">${m.date}</text>`;
   }).join('');
 
@@ -3757,7 +4282,7 @@ function renderErrors() {
   const tbl = document.getElementById('errorTable');
   if (!STATE.errors.length) {
     tbl.innerHTML = `<thead><tr><th>日期</th><th>科目与章节</th><th>题目</th><th>错误原因</th><th>正确做法</th><th>三轮复习</th><th></th></tr></thead>
-      <tbody><tr><td colspan="7" class="empty">尚无错题铭刻。每日 21:30 复盘时可将典型错题录入此处。</td></tr></tbody>`;
+      <tbody><tr><td colspan="7" class="empty">尚无错题铭刻。每日 21:30 复盘时只记“错因一句话”，省时高效。</td></tr></tbody>`;
     return;
   }
 
@@ -3799,6 +4324,23 @@ function renderAll() {
 }
 
 function bindEvents() {
+  /* 页首模式切换（7日决战 / 21日全编） */
+  document.getElementById('modeSwitch').addEventListener('click', e => {
+    const btn = e.target.closest('.mode-btn');
+    if (!btn || btn.dataset.mode === STATE.planMode) return;
+    switchPlanMode(btn.dataset.mode);
+  });
+
+  /* 开考日期自定义 */
+  document.getElementById('examDateInput').addEventListener('change', e => {
+    if (!e.target.value) return;
+    if (is7D()) STATE.examDate7d = e.target.value;
+    else STATE.examDate21d = e.target.value;
+    saveState();
+    renderCountdown();
+    showToast(`开考日期已更新为 ${e.target.value}`);
+  });
+
   /* 顶部导航切换 */
   document.querySelector('.site-nav').addEventListener('click', e => {
     const btn = e.target.closest('.nav-btn');
@@ -3853,9 +4395,11 @@ function bindEvents() {
     }
     const dayToggle = e.target.closest('[data-toggle-day]');
     if (dayToggle) {
+      const cfg = getPlanConfig();
       const dn = Number(dayToggle.dataset.toggleDay);
-      const day = DAYS[dn - 1];
-      const tasks = getDayTasks(day);
+      const day = cfg.days.find(d => d.n === dn);
+      if (!day) return;
+      const tasks = getDayTasks(day, cfg);
       const allDone = tasks.every(t => STATE.tasks[t.id]);
       tasks.forEach(t => {
         if (allDone) delete STATE.tasks[t.id];
@@ -3863,7 +4407,8 @@ function bindEvents() {
       });
       saveState();
       renderChronicle();
-      showToast(allDone ? `已重置第 ${toRoman(dn)} 日任务` : `第 ${toRoman(dn)} 日任务已全部完成 ✦`);
+      const label = dn === 0 ? '战前夜' : `第 ${toRoman(dn)} 日`;
+      showToast(allDone ? `已重置${label}任务` : `${label}任务已全部完成 ✦`);
       return;
     }
     const codeLink = e.target.closest('[data-goto-code]');
@@ -3873,6 +4418,9 @@ function bindEvents() {
       if (CODES.some(c => c.id === cid)) {
         STATE.codeId = cid;
         STATE.codeQuery = '';
+        if (STATE.codeFilter === 'core' && !CORE_7D_CODES.has(cid)) {
+          STATE.codeFilter = 'all';
+        }
         saveState();
         renderCodex();
         switchView('codex', true);
@@ -3918,6 +4466,16 @@ function bindEvents() {
   /* View III: Codex & Sorting 事件委托 */
   const vCodex = document.getElementById('view-codex');
   vCodex.addEventListener('click', e => {
+    const cfBtn = e.target.closest('[data-code-filter]');
+    if (cfBtn) {
+      STATE.codeFilter = cfBtn.dataset.codeFilter;
+      if (STATE.codeFilter === 'core' && !CORE_7D_CODES.has(STATE.codeId)) {
+        STATE.codeId = CODES[0].id;
+      }
+      saveState();
+      renderCodex();
+      return;
+    }
     const codeBtn = e.target.closest('[data-code-id]');
     if (codeBtn) {
       STATE.codeId = codeBtn.dataset.codeId;
@@ -3959,6 +4517,9 @@ function bindEvents() {
       const cid = sortRow.dataset.jumpCode;
       if (CODES.some(c => c.id === cid)) {
         STATE.codeId = cid;
+        if (STATE.codeFilter === 'core' && !CORE_7D_CODES.has(cid)) {
+          STATE.codeFilter = 'all';
+        }
         saveState();
         renderCodex();
         document.getElementById('codexMain').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -4142,6 +4703,8 @@ function bindEvents() {
         const parsed = JSON.parse(String(reader.result));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
         STATE = loadState();
+        renderStaticChronicleBlocks();
+        renderCountdown();
         switchView(STATE.view, true);
         renderAll();
         showToast('进度记录已成功导入 ✦');
@@ -4155,8 +4718,13 @@ function bindEvents() {
 
   document.getElementById('btnReset').addEventListener('click', () => {
     if (!window.confirm('确定要清空所有打卡进度、掌握状态、模拟考成绩与错题本吗？此操作不可撤销。')) return;
+    const keepMode = STATE.planMode;
     localStorage.removeItem(STORAGE_KEY);
     STATE = createDefaultState();
+    STATE.planMode = keepMode;
+    saveState();
+    renderStaticChronicleBlocks();
+    renderCountdown();
     switchView('chronicle', true);
     renderAll();
     showToast('全部记录已重置');
